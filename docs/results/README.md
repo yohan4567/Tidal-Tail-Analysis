@@ -1,7 +1,7 @@
 # Selected validation summaries
 
 These are small aggregate outputs from the conditional Pal5 experiments described
-in [DENSE_TEST_RESULTS.md](../DENSE_TEST_RESULTS.md). They contain no source-level
+in [DENSE_TEST_RESULTS.md](../validation/DENSE_TEST_RESULTS.md). They contain no source-level
 Gaia catalogue, individual simulated trajectories or credentials.
 
 - `dense_noise.csv`: independent-seed template noise at different spatial scales.

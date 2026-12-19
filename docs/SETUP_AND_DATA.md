@@ -19,7 +19,7 @@ Linux/macOS 改用 `.venv/bin/python`。galpy 原生 C extension 無法載入時
 
 ```powershell
 New-Item -ItemType Directory -Force outputs | Out-Null
-.\.venv\Scripts\python.exe -m unittest test_model test_extent test_dynamics test_mass_evolution test_joint_grid test_profile_recovery test_dense_convergence test_validation
+.\.venv\Scripts\python.exe -m unittest tests.test_model tests.test_extent tests.test_dynamics tests.test_mass_evolution tests.test_joint_grid tests.test_profile_recovery tests.test_dense_convergence tests.test_validation
 ```
 
 這些是軟體與數值測試，不需下載 Gaia 場或執行完整星流實驗。Linux/macOS 先執行 `mkdir -p outputs`。
@@ -43,19 +43,19 @@ export GC_TIDAL_STUDY=/path/to/tidal_study_v2
 外部程式與資料可用後，再跑完整整合測試：
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_profile_recovery test_dense_convergence test_joint_grid test_mass_evolution test_validation test_science_calibration test_observation test_model test_selection test_extent test_dynamics
+.\.venv\Scripts\python.exe -m unittest tests.test_profile_recovery tests.test_dense_convergence tests.test_joint_grid tests.test_mass_evolution tests.test_validation tests.test_science_calibration tests.test_observation tests.test_model tests.test_selection tests.test_extent tests.test_dynamics
 ```
 
-文獻與本機 60 項測試的結果見 [DENSE_TEST_RESULTS.md](DENSE_TEST_RESULTS.md)。該數字包含外部選星整合測試，不能宣稱乾淨 clone 不需資料就能跑全部整合功能。
+文獻與本機 60 項測試的結果見 [DENSE_TEST_RESULTS.md](validation/DENSE_TEST_RESULTS.md)。該數字包含外部選星整合測試，不能宣稱乾淨 clone 不需資料就能跑全部整合功能。
 
 ## 資料與校正
 
-1. 從原始來源準備星團目錄、Gaia 場及中繼資料；來源與查詢流程見 [SCIENCE_CALIBRATION.md](SCIENCE_CALIBRATION.md)。
-2. 下載官方 Gaia 完整率地圖，見 [OBSERVATION_V2.md](OBSERVATION_V2.md)。
+1. 從原始來源準備星團目錄、Gaia 場及中繼資料；來源與查詢流程見 [SCIENCE_CALIBRATION.md](methods/SCIENCE_CALIBRATION.md)。
+2. 下載官方 Gaia 完整率地圖，見 [OBSERVATION_V2.md](methods/OBSERVATION_V2.md)。
 3. 準備有來源的等時線、人口質量定義、品質校正與誤差母樣本。不要用 `examples/*_SYNTHETIC.csv` 報告真實 MLR。
 4. 將可重新產生的資料與結果放在 `outputs/`。此目錄被 Git 忽略。
 
-`configs/Pal5.json` 是採用的星團參數快照，不是觀測擬合結果。完整 joint-grid、驗證與後續測試命令見 [JOINT_GRID.md](JOINT_GRID.md)；其中指向過去 `outputs/...` 的命令需要先生成那些輸入。
+`configs/Pal5.json` 是採用的星團參數快照，不是觀測擬合結果。完整 joint-grid、驗證與後續測試命令見 [JOINT_GRID.md](methods/JOINT_GRID.md)；其中指向過去 `outputs/...` 的命令需要先生成那些輸入。
 
 ## 公開內容與排除內容
 

@@ -13,7 +13,7 @@ from docx.oxml.ns import qn
 ROOT=Path(__file__).resolve().parents[1]
 WORK=ROOT/'outputs/method_report_v5'
 REF=WORK/'previous_method.docx'
-OUT=ROOT/'docs/球狀星團潮汐尾與質量流失率研究方法.docx'
+OUT=ROOT/'docs/reports/球狀星團潮汐尾與質量流失率研究方法.docx'
 WORK.mkdir(parents=True,exist_ok=True)
 if not REF.exists():shutil.copy2(OUT,REF)
 D=Document(REF)

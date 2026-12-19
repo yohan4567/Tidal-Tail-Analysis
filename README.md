@@ -10,6 +10,19 @@ The software has been exercised on real Pal5 inputs. Its estimates remain condit
 
 Some detailed research documents are currently written in Traditional Chinese.
 
+## Project layout
+
+| Directory | Contents |
+| --- | --- |
+| [docs](docs/README.md) | Setup, methods, analysis, validation and archived reports |
+| [configs](configs/) and [examples](examples/) | Cluster settings and small example inputs |
+| [scripts](scripts/) | PowerShell launchers and report generation |
+| [tools](tools/README.md) | Benchmarks, transfer jobs and report utilities |
+| [tests](tests/) | Use the core tests below for a fresh clone. Full discovery (`python -m unittest discover -s tests -t .`) requires the external selection project. |
+| `outputs/` | Local simulations and checkpoints, excluded from Git |
+
+The main analysis scripts stay at the repository root so existing commands and portable runs can use the same paths.
+
 ## Installation
 
 Python 3.11 has been tested.
@@ -37,7 +50,7 @@ Run commands from this directory so `.galpyrc` can disable unnecessary online ve
 
 ```powershell
 New-Item -ItemType Directory -Force outputs | Out-Null
-.\.venv\Scripts\python.exe -m unittest test_model test_extent test_dynamics test_mass_evolution test_joint_grid test_profile_recovery test_dense_convergence test_validation
+.\.venv\Scripts\python.exe -m unittest tests.test_model tests.test_extent tests.test_dynamics tests.test_mass_evolution tests.test_joint_grid tests.test_profile_recovery tests.test_dense_convergence tests.test_validation
 ```
 
 On Linux or macOS, create the directory with `mkdir -p outputs`.
@@ -117,7 +130,7 @@ The supplied `configs/Pal5.json` uses a fixed cluster mass and uniform release-t
 
 An explicit `mass_evolution` configuration enables a prescribed mass history used consistently in release kinematics and post-release cluster forces. The joint-study driver uses stratified release times and can reuse a maximum-duration simulation for shorter windows under the documented conditions. Rates that change the potential require separate dynamical models; a free amplitude cannot substitute for those models.
 
-This is a prescribed history, not a self-consistent prediction of relaxation, stellar evolution, radius evolution, or the escape rate. See [Joint time and mass-loss experiments](docs/JOINT_GRID.md) and the [experimental method](docs/EXPERIMENTAL_METHOD_ZH.md).
+This is a prescribed history, not a self-consistent prediction of relaxation, stellar evolution, radius evolution, or the escape rate. See [Joint time and mass-loss experiments](docs/methods/JOINT_GRID.md) and the [experimental method](docs/EXPERIMENTAL_METHOD_ZH.md).
 
 Simulation products include `particles.csv`, `orbit.csv`, `overview.png`, and `run.json`; applicable modes also save mass histories, released states, and integration checkpoints. Particle columns describe present-day positions, distances, proper motions, radial velocities, release lookback times, mass weights, and model arm labels. Negative orbit times indicate the past; Cartesian axes follow galpy conventions.
 
@@ -159,10 +172,10 @@ A historical fixed-seed local test found no candidates in 100 background-only tr
 
 The recommended observation path is **Hybrid v2**: official TCG completeness maps, population quadrature, availability and quality probabilities, correlated astrometric errors, weighted templates, and shared calibration-state sampling.
 
-- [Observation workflow](docs/OBSERVATION_V2.md)
-- [Population and empirical Gaia calibration](docs/SCIENCE_CALIBRATION.md)
-- [Validation workflow](docs/VALIDATION.md)
-- [Optional sparse quality-calibration repair](docs/QUALITY_REPAIR.md)
+- [Observation workflow](docs/methods/OBSERVATION_V2.md)
+- [Population and empirical Gaia calibration](docs/methods/SCIENCE_CALIBRATION.md)
+- [Validation workflow](docs/validation/VALIDATION.md)
+- [Optional sparse quality-calibration repair](docs/operations/QUALITY_REPAIR.md)
 
 `examples/create_v2_demo.py` and the small `*_SYNTHETIC.csv` files are software fixtures. They must not be used as empirical calibration or to claim an observed physical mass-loss rate.
 
@@ -199,11 +212,11 @@ The coupled constant-rate workflow supports stratified sampling, maximum-time wi
 
 | Document | Scope |
 |---|---|
-| [Joint-grid guide](docs/JOINT_GRID.md) | Coupled runs, window reuse, scoring, and recovery |
+| [Joint-grid guide](docs/methods/JOINT_GRID.md) | Coupled runs, window reuse, scoring, and recovery |
 | [Experimental method](docs/EXPERIMENTAL_METHOD_ZH.md) | Definitions, assumptions, and reporting levels |
-| [Initial joint validation](docs/JOINT_VALIDATION_RESULTS.md) | Passed and failed numerical checks |
-| [Improvement research](docs/IMPROVEMENT_RESEARCH_ZH.md) | Literature review and resolution diagnostics |
-| [Dense sampling and profile tests](docs/DENSE_TEST_RESULTS.md) | Three-seed 8,000-particle runs, a sparse 4-Gyr preflight, and enlarged independent calibration |
+| [Initial joint validation](docs/validation/JOINT_VALIDATION_RESULTS.md) | Passed and failed numerical checks |
+| [Improvement research](docs/validation/IMPROVEMENT_RESEARCH_ZH.md) | Literature review and resolution diagnostics |
+| [Dense sampling and profile tests](docs/validation/DENSE_TEST_RESULTS.md) | Three-seed 8,000-particle runs, a sparse 4-Gyr preflight, and enlarged independent calibration |
 | [Selected aggregate results](docs/results/README.md) | Small public tables and figures |
 
 The dense tests improved numerical stability, but fine spatial templates did not pass every target. Profile-statistic calibration with exact frozen templates does not validate population assumptions, Galactic dynamics, background construction, or the complete selection pipeline.
@@ -228,12 +241,12 @@ The dense tests improved numerical stability, but fine spatial templates did not
 Full integration tests with the external selector available:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest test_profile_recovery test_dense_convergence test_joint_grid test_mass_evolution test_validation test_science_calibration test_observation test_model test_selection test_extent test_dynamics
+.\.venv\Scripts\python.exe -m unittest tests.test_profile_recovery tests.test_dense_convergence tests.test_joint_grid tests.test_mass_evolution tests.test_validation tests.test_science_calibration tests.test_observation tests.test_model tests.test_selection tests.test_extent tests.test_dynamics
 ```
 
 They cover normalization, weights, selection freezing, masks, projection, extent recovery, background-only cases, profile statistics, finite calibration ranks, checkpointing, and dynamical consistency. Observation selection is additionally checked against the original selector during each selection run.
 
-Scientific use still requires justified population and completeness inputs, background and spatial-error checks, parameter and seed sensitivity, end-to-end injection recovery, and Galactic-potential and cluster-evolution comparisons. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) for broader research scope; current behavior is documented in the workflow guides.
+Scientific use still requires justified population and completeness inputs, background and spatial-error checks, parameter and seed sensitivity, end-to-end injection recovery, and Galactic-potential and cluster-evolution comparisons. See the [implementation plan](docs/methods/IMPLEMENTATION_PLAN.md) for broader research scope; current behavior is documented in the workflow guides.
 
 ## References
 
@@ -291,7 +304,7 @@ outputs and are not overwritten.
 ## Monte Carlo 95% confidence sets
 
 The matching-bin validation runner and heatmap output are documented in
-[Confidence sets and visualization](docs/CONFIDENCE_SETS.md). It calibrates rate,
+[Confidence sets and visualization](docs/validation/CONFIDENCE_SETS.md). It calibrates rate,
 time and joint T/rate sets separately, saves held-out coverage diagnostics and
 marks grid-edge acceptance. These remain conditional finite-grid statistical
 results; they do not certify the physical population model or absolute rate.
@@ -316,7 +329,7 @@ with the number of candidates; inspect the printed calibration cost first.
 ## Accelerated dynamics and restart
 
 The batched backend, numerical validation, 10-worker Pal 5 command and
-checkpoint/restart behavior are described in [Performance](docs/PERFORMANCE.md).
+checkpoint/restart behavior are described in [Performance](docs/operations/PERFORMANCE.md).
 The accelerated run uses stricter integration tolerances and keeps the old
 reference outputs separate. Scientific validity is still conditional on the
 population, selection and dynamical assumptions.
@@ -333,14 +346,14 @@ The Pal 5 launcher now selects 1, 3, ..., 31 solar masses/Myr and uses
 grid is its verified dynamics reuse source. Compatible population and quality
 responses now share observation draws by default while retaining separate outputs
 and all calibration samples. Backend provenance and cache keys distinguish the
-new implementation. See [Performance](docs/PERFORMANCE.md) for equality checks and
+new implementation. See [Performance](docs/operations/PERFORMANCE.md) for equality checks and
 limits on interpreting the measured speedup.
 
 
 ## Continue the cluster sample
 
 The resumable remaining-cluster queue, cluster-specific population assumptions,
-input checks and progress files are documented in [Survey execution](docs/SURVEY_EXECUTION.md).
+input checks and progress files are documented in [Survey execution](docs/operations/SURVEY_EXECUTION.md).
 The completed Pal 5 grid is conditional; see the [literature cross-check](docs/results/Pal5_literature_crosscheck.md)
 before interpreting its boundary optimum as a physical mass-loss measurement.
 
@@ -349,7 +362,7 @@ before interpreting its boundary optimum as a physical mass-loss measurement.
 
 Production reports now separate the conditional rate profiles for each population
 scenario and leave the primary absolute rate unset while the escaping population
-normalization lacks external calibration. [Population diagnostics](docs/POPULATION_DIAGNOSTICS.md)
+normalization lacks external calibration. [Population diagnostics](docs/methods/POPULATION_DIAGNOSTICS.md)
 adds visibility-conversion curves and spatial residual maps using existing scored
 templates; likelihood weights and previously computed scores are unchanged.
 
@@ -361,7 +374,7 @@ background and time, reporting conditional posterior densities and credible
 intervals with explicit prior sensitivity. Legacy population scenarios remain
 separate unless a justified population prior is supplied. The empirical pipeline
 uses measured global mass-function slopes and separate escaping-MF transfer
-assumptions. See [Bayesian population inference](docs/BAYESIAN_POPULATION_INFERENCE.md)
+assumptions. See [Bayesian population inference](docs/methods/BAYESIAN_POPULATION_INFERENCE.md)
 for priors, phase weights, numerical tests, running jobs and scientific limits.
 
 ## Directly measured tail populations
@@ -373,22 +386,22 @@ segments separately, including the slope convention and fitted mass interval.
 The builder refuses extrapolation beyond that interval by default. An explicit
 `--allow-extrapolation` creates a **conditional** model, never a validated total
 absolute escape rate. It does not overwrite existing grids or start simulations.
-See [absolute-rate requirements](docs/ABSOLUTE_RATE_REQUIREMENTS_ZH.md) for the
+See [absolute-rate requirements](docs/methods/ABSOLUTE_RATE_REQUIREMENTS_ZH.md) for the
 remaining mass-budget, selection and dynamical constraints. More precise
 conditional credible intervals cannot replace missing physical information.
 
 The direct empirical runner omits the redundant legacy tilt-response grid while
 keeping the existing rates, time windows, seeds and tracer counts. A serial
 cluster queue uses up to twelve workers per cluster and records input blockers;
-see [performance and queue details](docs/PERFORMANCE.md#direct-empirical-queue-2026-10-31).
+see [performance and queue details](docs/operations/PERFORMANCE.md#direct-empirical-queue-2026-10-31).
 
-The [workflow audit](docs/EXPERIMENT_AUDIT_ZH.md) distinguishes conditional rate
+The [workflow audit](docs/validation/EXPERIMENT_AUDIT_ZH.md) distinguishes conditional rate
 inference from total mass-budget closure. New posteriors include a background-only
 model comparison with properly normalized finite axis priors; this is not a
 calibrated detection significance. `run_tail_study.py --workers 8` reruns Pal5
 using separate north/south literature MF transfer hypotheses. Other clusters'
 population constraints and remaining data needs are described in the
-[escaping-population strategy](docs/ESCAPING_POPULATION_STRATEGY_ZH.md).
+[escaping-population strategy](docs/methods/ESCAPING_POPULATION_STRATEGY_ZH.md).
 
 All 29 targets now have a sourced [population registry](docs/POPULATION_REGISTRY_ZH.md).
 `configs/population_supplements_v1.json` supplies additional literature ages while
@@ -422,11 +435,11 @@ or passed scientific validation. Do not run two writers against the same root.
 
 For the isolated NGC 362 mass-quadrature repair, NGC 3201 checkpoint recovery,
 and missing Gaia calibration parents for five further clusters, see
-[Versioned survey input repairs](docs/INPUT_REPAIRS.md). This workflow preserves
+[Versioned survey input repairs](docs/operations/INPUT_REPAIRS.md). This workflow preserves
 the current queue and original results, and records separate repair progress.
 
 For transferring the prepared NGC 362 inputs to another Windows computer, see
 [Portable NGC 362 analysis](docs/PORTABLE_NGC362.md). The private data archive is
 transferred separately; it is not included in this public repository.
-The [Git clone setup guide](docs/NGC362_GIT_CLONE.md) shows how to use the prepared
+The [Git clone setup guide](docs/operations/NGC362_GIT_CLONE.md) shows how to use the prepared
 package from a cloned checkout on another Windows PC.
