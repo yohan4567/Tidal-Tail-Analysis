@@ -38,7 +38,7 @@ def prepare(cluster,out):
     for filename in ('response_model.py','run_joint_study.py'):
         p=code/filename;text=p.read_text(encoding='utf-8')
         text=text.replace("'selection_model.py',","'selection_model.py','quality_repair.py',",1);p.write_text(text,encoding='utf-8')
-    for filename in ('likelihood_comparison.py','run_priority_model.py'):shutil.copy2(HERE/filename,code/filename)
+    for filename in ('likelihood_comparison.py','run_priority_model.py','adaptive_rates.py','adaptive_checks.py','cmc_calibration.py','cmc_library.py','run_joint_study.py','stream_model.py','mass_evolution.py','dynamics.py','batch_dynamics.py','validate_window_reuse.py','production_study.py'):shutil.copy2(HERE/filename,code/filename)
     spec=absolute_spec(reference);quality=QualityMap.load(spec['quality']);validation=None
     if (quality.arrays['n_available']<quality.minimum).any():
         held=Path(reference).parent/'quality_holdout_cells.csv';candidate,validation=validate_pooling(quality,pd.read_csv(held))

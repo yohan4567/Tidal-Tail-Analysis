@@ -29,6 +29,10 @@ def export(repair,cluster,out,analysis_kind='legacy_posterior'):
         q=out/q;q.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,q)
     code=out/'code';code.mkdir()
     for p in Path(info['snapshot']).glob('*.py'):shutil.copy2(p,code/p.name)
+    if analysis_kind=='model_comparison':
+        for module in ('adaptive_rates.py','adaptive_checks.py','likelihood_comparison.py'):
+            copy(repo/module,Path(module))
+            copy(repo/module,Path('code')/module)
     shutil.copytree(Path(info['snapshot'])/'configs',code/'configs')
     rc=Path(info['snapshot'])/'.galpyrc'
     if rc.exists():shutil.copy2(rc,code/'.galpyrc')
@@ -163,7 +167,7 @@ def prepare(base,out,info):
     print('Prepared runtime paths:',out,flush=True)
 
 
-def run(base,out,info,workers,response_workers=None):
+def run(base,out,info,workers,response_workers=None,rate_grid='auto',step=.1,ceiling=200.,rounds=6):
     from run_joint_study import run as grid
     from bayesian_grid import run as infer
     from production_study import RATES,TIMES,SEEDS
@@ -176,7 +180,19 @@ def run(base,out,info,workers,response_workers=None):
         package_root=str(base),package_manifest_sha256=digest(base/'portable_manifest.json'))
     dump(out/'execution_settings.json',execution)
     try:
-        for offset in ('offset_0','offset_minus0p5','offset_minus1'):
+        offsets=('offset_0','offset_minus0p5','offset_minus1')
+        if comparison_only:
+            from adaptive_rates import search,use_adaptive
+            if use_adaptive(out,rate_grid):
+                dump(status,dict(stage='running_adaptive_grid',cluster=info['cluster'],workers=workers))
+                search(out,{name:out/name/'population_prior.json' for name in offsets},
+                       base/'inputs/coupled_dynamics.json',base/'inputs/selection',times=TIMES,seeds=SEEDS,
+                       workers=workers,response_workers=response_workers,cluster_age_myr=info['cluster_age_myr'],
+                       step=step,ceiling=ceiling,rounds=rounds,particle_rounds=2,tilt=.2,recovery_trials=20)
+                offsets=()
+        elif rate_grid=='adaptive':
+            raise ValueError('Adaptive rates require a model_comparison package')
+        for offset in offsets:
             dest=out/offset;prior_path=dest/'population_prior.json';prior=read(prior_path)
             dump(status,dict(stage='running_conditional_grid',cluster=info['cluster'],offset=offset,workers=workers,response_workers=response_workers,
                 updated_utc=datetime.now(timezone.utc).isoformat(),physical_rate_measurement_validated=False))
@@ -199,7 +215,13 @@ def status(out):
     except FileNotFoundError:state={'stage':'not_started'}
     except json.JSONDecodeError:state={'stage':'status_update_in_progress'}
     result=dict(state=state,grids=[],note='Stage percentages are work counts, not overall elapsed-time percentages. Particle progress uses the latest log output, which can be buffered.')
-    for plan in sorted(out.glob('offset_*/grid/plan.json')):
+    progress=out/'adaptive_status.json'
+    if progress.exists():
+        result['adaptive']=read(progress)
+        plans=sorted(out.glob('adaptive/b*/grid/plan.json'))
+    else:
+        plans=sorted(out.glob('offset_*/grid/plan.json'))
+    for plan in plans:
         p=read(plan);grid=plan.parent;total=len(p['rates'])*len(p['seeds']);maximum=max(p['times_myr'])
         particles=2*round(maximum/p['release_interval_myr']);integrated=complete=0
         for rate in p['rates']:
@@ -239,6 +261,10 @@ def main():
     p.add_argument('--response-workers',type=int,help='Concurrent observation jobs; defaults to min(workers,8)')
     p.add_argument('--bundle',type=Path,help='Prepared package directory; defaults to this script directory')
     p.add_argument('--analysis-kind',choices=('legacy_posterior','model_comparison'),default='legacy_posterior',help='Analysis mode written into a new export only')
+    p.add_argument('--rate-grid',choices=['auto','fixed','adaptive'],default='auto')
+    p.add_argument('--rate-step',type=float,default=.1)
+    p.add_argument('--rate-ceiling',type=float,default=200.)
+    p.add_argument('--refinements',type=int,default=6)
     a=p.parse_args();base=(a.bundle or Path(__file__).resolve().parent).resolve()
     for key in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'):os.environ[key]='1'
     if a.workers<1 or (a.response_workers is not None and a.response_workers<1):p.error('Worker counts must be positive')
@@ -252,7 +278,7 @@ def main():
     if a.action=='run' and not info.get('representative_response_passed'):
         raise ValueError('This export has not passed a representative observation response; repair its calibration before starting the production grid')
     prepare(base,out,info)
-    if a.action=='run':run(base,out,info,a.workers,a.response_workers if a.response_workers is not None else min(a.workers,8))
+    if a.action=='run':run(base,out,info,a.workers,a.response_workers if a.response_workers is not None else min(a.workers,8),a.rate_grid,a.rate_step,a.rate_ceiling,a.refinements)
 
 
 if __name__=='__main__':main()

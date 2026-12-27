@@ -94,7 +94,8 @@ def comparison_directories(offset=0.,external_root=None):
 
 def load_estimates(offset=0.):
     estimates={};excluded={}
-    old=read(HERE/'outputs/offset_results_20261101/summary.json')
+    legacy=HERE/'outputs/offset_results_20261101/summary.json'
+    old=read(legacy) if legacy.exists() else {'results':[]}
     for r in old['results']:
         if r['delta']!=offset or r['cluster'] not in ('NGC288','Pal5','NGC6171'):continue
         for p,digest in r['sources'].items():
@@ -108,7 +109,9 @@ def load_estimates(offset=0.):
             raise ValueError('Incompatible result definition')
         grid=pd.read_csv(folder/'likelihood_grid.csv');profile=pd.read_csv(folder/'rate_profile.csv').sort_values('rate_msun_myr')
         q=2*(grid.log_likelihood.max()-grid.log_likelihood)
-        if len(grid)!=320 or grid.duplicated(['rate_msun_myr','duration_myr']).any() or not np.allclose(grid.q,q,atol=1e-9):raise ValueError('Invalid comparison grid')
+        from adaptive_rates import check_axes
+        check_axes(grid,meta['plan'].get('adaptive'))
+        if not np.allclose(grid.q,q,atol=1e-9):raise ValueError('Invalid comparison grid')
         expected=grid.groupby('rate_msun_myr',as_index=False).q.min().sort_values('rate_msun_myr')
         pd.testing.assert_frame_equal(profile.reset_index(drop=True),expected.reset_index(drop=True),check_dtype=False,atol=1e-9,rtol=1e-10)
         source=next((p for p in [folder.parent/'grid/scores/joint_grid.json',folder.parent/'scores/joint_grid.json'] if p.exists()),None)

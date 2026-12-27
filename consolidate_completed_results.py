@@ -37,8 +37,8 @@ def copy_verified(source,dest,manifest,out):
 
 def verify_scores(path,offset):
     score=read(path);frame=pd.DataFrame(score['candidates'])
-    if len(frame)!=1600 or frame.duplicated(['rate_msun_myr','duration_myr','scenario']).any():
-        raise ValueError('Incomplete or duplicate raw score grid')
+    from adaptive_rates import check_axes
+    check_axes(frame,score.get('adaptive'),True)
     if any(json.loads(v)['escape_slope_offset']!=offset for v in frame.scenario):raise ValueError('Mixed offsets')
     if not np.allclose(frame.q,2*(frame.negative_log_likelihood-frame.negative_log_likelihood.min()),atol=1e-9):
         raise ValueError('Raw score q mismatch')
@@ -103,7 +103,7 @@ def run(out,doc):
                 copy_verified(prior_path,dest/'source/population/population_prior.json',manifest,out)
             prior=read(prior_path);weights=prior['scenario_weights']
             if not math.isclose(sum(weights.values()),1.,abs_tol=1e-12):raise ValueError('Population weights not normalized')
-            if len(nodes)!=1600 or nodes.duplicated(['rate_msun_myr','duration_myr','scenario']).any():raise ValueError('Incomplete integrated nodes')
+            if len(nodes)!=len(raw) or nodes.duplicated(['rate_msun_myr','duration_myr','scenario']).any():raise ValueError('Incomplete integrated nodes')
             keys=['rate_msun_myr','duration_myr','scenario']
             if set(map(tuple,nodes[keys].to_numpy()))!=set(map(tuple,raw[keys].to_numpy())):raise ValueError('Raw/integrated parameter nodes differ')
             calculated=[]
@@ -124,7 +124,7 @@ def run(out,doc):
             expected.to_csv(dest/'likelihood_grid.csv',index=False,encoding='utf-8-sig')
             profile.to_csv(dest/'rate_profile.csv',index=False,encoding='utf-8-sig')
             expected.groupby('duration_myr',as_index=False).q.min().to_csv(dest/'time_profile.csv',index=False,encoding='utf-8-sig')
-            best=estimate['best'];rate=float(best['rate_msun_myr']);duration=float(best['duration_myr'])
+            best=estimate['best'];rate=float(best['rate_msun_myr']);duration=None if best['duration_myr'] is None else float(best['duration_myr'])
             x=profile.rate_msun_myr.to_numpy();q=profile.q.to_numpy();regions=q_regions(x,q)
             region=next(s for s in regions if s['lower']-1e-9<=rate<=s['upper']+1e-9)
             cat=master.loc[cid];mass=float(cat['mass'])

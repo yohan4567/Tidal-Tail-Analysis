@@ -7,12 +7,13 @@ from scipy.special import logsumexp
 from provenance import sha256_file
 
 
-def compare(grid,out,prior_path,beta_upper=5.):
-    from bayesian_grid import _load_node,marginal_background
+def compare(grid,out,prior_path,beta_upper=5.,selection=None,tilt=0.):
+    from bayesian_grid import _load_node
+    from adaptive_checks import backgrounds,integrate
     grid,out,prior_path=map(Path,(grid,out,prior_path));score_path=grid/'scores/joint_grid.json'
     score=json.loads(score_path.read_text());prior=json.loads(prior_path.read_text());weights=prior['scenario_weights']
     import bayesian_grid,joint_fit
-    plan=dict(method='nuisance_integrated_likelihood_no_target_posterior_v1',score_sha256=sha256_file(score_path),
+    plan=dict(tilt=tilt,shape_source=sha256_file(Path(__file__).with_name('adaptive_checks.py')),method='nuisance_integrated_likelihood_no_target_posterior_v1',score_sha256=sha256_file(score_path),
         population_prior_sha256=sha256_file(prior_path),beta_weight=dict(distribution='uniform',lower=0.,upper=beta_upper),
         sources={str(Path(p).resolve()):sha256_file(p) for p in (Path(__file__),Path(bayesian_grid.__file__),Path(joint_fit.__file__))},
         rate_time_priors_used=False)
@@ -24,12 +25,14 @@ def compare(grid,out,prior_path,beta_upper=5.):
         for line in nodes.read_text().splitlines():
             r=json.loads(line);cached[(r['scenario'],r['rate_msun_myr'],r['duration_myr'])]=r
     rows=[]
+    shapes=None
     for diagnostic in score['diagnostics']:
         n,s,b=_load_node(diagnostic,score.get('pixel_groups'))
         key=(diagnostic['scenario'],diagnostic['rate_msun_myr'],diagnostic['duration_myr'])
         if key in cached:r=cached[key]
         else:
-            r=dict(scenario=key[0],rate_msun_myr=key[1],duration_myr=key[2],**marginal_background(n,s,b,beta_upper))
+            if shapes is None:shapes=backgrounds(selection,score.get('pixel_groups'),b,tilt)
+            r=dict(scenario=key[0],rate_msun_myr=key[1],duration_myr=key[2],**integrate(n,s,shapes,beta_upper))
             with nodes.open('a',encoding='utf-8') as f:f.write(json.dumps(r)+'\n')
         rows.append(r)
     frame=pd.DataFrame(rows);result=[]

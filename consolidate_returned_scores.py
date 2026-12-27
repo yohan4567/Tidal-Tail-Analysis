@@ -24,8 +24,8 @@ def run(source,out):
             required=['duration_myr','rate_msun_myr','negative_log_likelihood','q','background_scale','expected_signal_stars']
             if not np.isfinite(data[required].to_numpy(float)).all():raise ValueError('Nonfinite scores')
             if data.duplicated(['duration_myr','rate_msun_myr','scenario']).any():raise ValueError('Duplicate parameter combinations')
-            if len(data)!=1600 or data.rate_msun_myr.nunique()!=16 or data.duration_myr.nunique()!=20 or data.scenario.nunique()!=5:
-                raise ValueError('Unexpected grid dimensions')
+            from adaptive_rates import check_axes
+            check_axes(data,meta.get('adaptive'),True)
             if not all(len(part)==5 for _,part in data.groupby(['rate_msun_myr','duration_myr'])):raise ValueError('Incomplete nuisance nodes')
             nll=data.negative_log_likelihood.to_numpy();q=2*(nll-nll.min())
             if not np.allclose(q,data.q,rtol=1e-10,atol=1e-9):raise ValueError('q does not match the likelihood')
@@ -52,7 +52,7 @@ def run(source,out):
                 alpha_esc=float(scenario['empirical_mf_slope']),alpha_gc_node=float(scenario['empirical_mf_slope']-delta),
                 background_only_nll=bg,two_delta_log_likelihood_vs_background=float(2*(bg-row.negative_log_likelihood)),
                 grid_boundary='、'.join(flags) or '未落在邊界',best_tied_rows=len(minimum_rows),
-                grid_points=320,population_nodes=5,score_rows=len(data),source_file=rel,source_sha256=sha,
+                grid_points=len(data)//5,population_nodes=5,score_rows=len(data),source_file=rel,source_sha256=sha,
                 method='maximum_likelihood_profile_over_T_and_sampled_population',confidence_intervals_calibrated=False,
                 physical_rate_measurement_validated=False,observation_identity=meta['observation_identity'])
             best.append(record)

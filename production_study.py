@@ -58,6 +58,11 @@ def main():
     parser.add_argument('--batch-size',type=int,default=32)
     parser.add_argument('--population-prior',type=Path,help='Explicit measured-population quadrature prior; without it, posteriors stay separate by scenario')
     parser.add_argument('--beta-upper',type=float,default=5.,help='Predeclared uniform background prior upper bound for Bayesian post-processing')
+    parser.add_argument('--fixed',action='store_true',help='Explicit legacy fixed grid')
+    parser.add_argument('--adaptive',action='store_true',help='Adaptive integrated likelihood without R/T posterior')
+    parser.add_argument('--refinements',type=int,default=6)
+    parser.add_argument('--adaptive-step',type=float,default=.1)
+    parser.add_argument('--rate-ceiling',type=float,default=200.)
     parser.add_argument('--confidence95',action='store_true',help='After dynamics/scoring, calibrate matching-grid confidence sets')
     parser.add_argument('--calibration',type=int,default=200)
     parser.add_argument('--validation',type=int,default=300)
@@ -77,6 +82,25 @@ def main():
     if args.population_prior is not None and not args.population_prior.is_file():parser.error('Population prior file does not exist')
     if not np.isfinite(args.cluster_age_myr) or args.cluster_age_myr<max(times):
         parser.error('Supplied age bound must cover the requested maximum time')
+    if args.fixed and args.adaptive:parser.error('Choose one grid mode')
+    if args.adaptive or (not args.fixed and args.population_prior and not args.confidence95
+                         and (args.rate_min,args.rate_max,args.rate_step)==(1.,31.,2.)):
+        from adaptive_rates import initial_rates,search
+        if args.confidence95 or args.beta_upper!=5 or args.population_prior is None:
+            parser.error('Adaptive comparison requires --population-prior, beta upper 5, no --confidence95')
+        if (args.rate_min,args.rate_max,args.rate_step)!=(1.,31.,2.):
+            parser.error('Use --adaptive-step and --rate-ceiling for adaptive grids')
+        configs=json.loads(args.population_prior.read_text())['response_configs']
+        if [Path(p).resolve() for p in configs]!=[p.resolve() for p in args.response_configs]:
+            parser.error('Response configs must match the supplied population prior')
+        print(json.dumps(dict(initial_rates=[0.,*initial_rates(args.rate_ceiling)],
+                              times=times,step=args.adaptive_step,refinements=args.refinements)))
+        if args.execute:
+            search(args.out,{'model':args.population_prior},args.config,args.selection,times=times,seeds=SEEDS,
+                   workers=args.workers,response_workers=args.response_workers,cluster_age_myr=args.cluster_age_myr,
+                   reuse_grid=args.reuse_grid,step=args.adaptive_step,ceiling=args.rate_ceiling,rounds=args.refinements,
+                   integrator=args.integrator,batch_size=args.batch_size,particle_rounds=2,tilt=.2,recovery_trials=20)
+        return
     particles=2*round(max(times)/.25)
     plan=dict(rates_msun_myr=rates,times_myr=times,seeds=SEEDS,
         release_interval_myr=.25,particles_per_simulation=particles,

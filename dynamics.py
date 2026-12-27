@@ -23,7 +23,7 @@ def cartesian_to_cylindrical(states):
     return np.stack([R,(x*vx+y*vy)/R,(x*vy-y*vx)/R,z,vz,np.arctan2(y,x)],axis=-1)
 
 
-def cartesian_rhs(mw,times,progenitor_xyz,amplitude,scale_radius):
+def cartesian_rhs(mw,times,progenitor_xyz,amplitude,scale_radius,radius_eta=0.):
     """Natural-unit acceleration: original MW forces plus analytic Plummer force.
 
     This path is restricted to the project's axisymmetric MW + spherical Plummer
@@ -34,8 +34,11 @@ def cartesian_rhs(mw,times,progenitor_xyz,amplitude,scale_radius):
     order=np.argsort(times)
     trajectory=CubicSpline(times[order],positions[order],axis=0,extrapolate=False)
     b2=float(scale_radius)**2
-    if b2<=0:
+    if not np.isfinite(b2) or b2<=0:
         raise ValueError('Positive Plummer scale radius required')
+    if not np.isfinite(radius_eta) or (radius_eta and not callable(amplitude)):
+        raise ValueError('Radius evolution requires finite eta and a mass history')
+    present_amp=amplitude(0.) if radius_eta else None
     def rhs(t,state):
         x,y,z,vx,vy,vz=state
         R=np.hypot(x,y)
@@ -46,21 +49,22 @@ def cartesian_rhs(mw,times,progenitor_xyz,amplitude,scale_radius):
         vertical=evaluatezforces(mw,R,z,t=t,use_physical=False)
         delta=state[:3]-centre
         amp=amplitude(t) if callable(amplitude) else amplitude
-        cluster=-amp*delta/(np.dot(delta,delta)+b2)**1.5
+        scale2=b2 if not radius_eta else b2*(amp/present_amp)**(2*radius_eta)
+        cluster=-amp*delta/(np.dot(delta,delta)+scale2)**1.5
         return np.array([vx,vy,vz,radial*x/R+cluster[0],radial*y/R+cluster[1],vertical+cluster[2]])
     return rhs
 
 
 def integrate_released(states,ages,mw,times,trajectory,amplitude,scale_radius,rtol=1e-9,atol=1e-11,
-                       checkpoint_path=None,model_identity=None,checkpoint_every=100):
-    rhs=cartesian_rhs(mw,times,trajectory,amplitude,scale_radius)
+                       checkpoint_path=None,model_identity=None,checkpoint_every=100,radius_eta=0.):
+    rhs=cartesian_rhs(mw,times,trajectory,amplitude,scale_radius,radius_eta)
     initial=cylindrical_to_cartesian(states)
     final=[]
     if len(initial)!=len(ages) or int(checkpoint_every)!=checkpoint_every or checkpoint_every<1:
         raise ValueError('Matching states/ages and a positive checkpoint interval required')
     checkpoint=None if checkpoint_path is None else Path(checkpoint_path)
     digest=hashlib.sha256()
-    for array in (initial,ages,times,trajectory,np.array([scale_radius,rtol,atol])):
+    for array in (initial,ages,times,trajectory,np.array([scale_radius,rtol,atol,radius_eta])):
         a=np.asarray(array,float); digest.update(str(a.shape).encode()); digest.update(a.tobytes())
     if checkpoint is not None and not model_identity:
         raise ValueError('Checkpoints require a documented model identity')

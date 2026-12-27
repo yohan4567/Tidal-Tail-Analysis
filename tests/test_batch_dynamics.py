@@ -28,6 +28,13 @@ class BatchDynamicsTests(unittest.TestCase):
         scalar=cartesian_rhs(m,t,x,amp,b)
         expected=np.array([scalar(age*(.3-1),v)*age for age,v in zip(a,flat)])
         np.testing.assert_allclose(batch,expected,rtol=1e-13,atol=1e-14)
+    def test_evolving_scale(self):
+        args=self.fixture()
+        reference=integrate_released(*args,radius_eta=.4)
+        batched=integrate_released_batched(*args,radius_eta=.4)
+        np.testing.assert_allclose(reference,batched,atol=2e-8,rtol=0)
+        self.assertGreater(np.max(np.abs(reference-integrate_released(*args))),1e-6)
+
     def test_solutions_and_checkpoint(self):
         args=self.fixture();reference=integrate_released(*args)
         with tempfile.TemporaryDirectory() as tmp:

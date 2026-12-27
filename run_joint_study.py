@@ -17,6 +17,13 @@ def run(config,specs,selection,out,*,rates,times,seeds=(42,84),interval_myr=1.,w
     config,selection,out=map(lambda p:Path(p).resolve(),(config,selection,out))
     specs=[Path(p).resolve() for p in specs]
     c=json.loads(config.read_text(encoding='utf-8'))
+    pair=c.get('cmc_pair')
+    for path in specs:
+        spec=json.loads(path.read_text(encoding='utf-8'))
+        if pair!=spec.get('cmc_pair') or (pair and (
+            pair['radius_eta']!=c['mass_evolution']['radius_eta'] or
+            pair['escape_slope_offset']!=spec['scenario']['escape_slope_offset'])):
+            raise ValueError('CMC dynamics and population calibration must be paired')
     for name,values in [('rates',rates),('times',times)]:
         if not values or not np.isfinite(values).all() or min(values)<=0 or len(set(values))!=len(values):
             raise ValueError(f'Positive distinct {name} required')
@@ -33,7 +40,7 @@ def run(config,specs,selection,out,*,rates,times,seeds=(42,84),interval_myr=1.,w
     if integrator not in ('cartesian','cartesian_batch'):raise ValueError('Unsupported Cartesian backend')
     from stream_model import validate
     sources={k:sha256_file(HERE/k) for k in ('run_joint_study.py','joint_grid.py','joint_fit.py','stream_model.py','dynamics.py','mass_evolution.py','response_model.py','response_shared.py','response_group.py','population_model.py','selection_model.py','validate_window_reuse.py','response_windows.py')}
-    plan=dict(observation_backend='shared_group_v1',model_version='prescribed_mass_history_v1',method_document_version=3,rates=list(rates),times_myr=list(times),
+    plan=dict(observation_backend='shared_group_v1',model_version='mass_radius_power_v2' if c['mass_evolution'].get('radius_eta',0.) else 'prescribed_mass_history_v1',method_document_version=3,rates=list(rates),times_myr=list(times),
         seeds=list(seeds),release_interval_myr=interval_myr,cluster_age_myr=cluster_age_myr,
         config_sha256=sha256_file(config),specs={str(p):sha256_file(p) for p in specs},
         selection_sha256=sha256_file(selection/'selection.json'),maps_sha256=sha256_file(selection/'maps.npz'),source_sha256=sources,
@@ -61,7 +68,7 @@ def run(config,specs,selection,out,*,rates,times,seeds=(42,84),interval_myr=1.,w
             if integrator=='cartesian_batch':cc.update(batch_size=batch_size,integration_rtol=1e-11,integration_atol=1e-13)
             validate(cc)
             ratio=1+cc['mass_evolution']['dynamical_to_population_mass']*rate*max(times)/cc['mass_msun']
-            feasibility.append(dict(rate=rate,seed=seed,past_to_present_mass_ratio=ratio,status='model_applicability_requires_review'))
+            feasibility.append(dict(rate=rate,seed=seed,past_to_present_mass_ratio=ratio,past_to_present_radius_ratio=ratio**cc['mass_evolution'].get('radius_eta',0.),status='model_applicability_requires_review'))
             label=f'rate_{rate:g}_seed_{seed}'; cfg=configs/(label+'.json'); cfg.write_text(json.dumps(cc,indent=2))
             jobs.append((label,cfg,out/label/'simulation',cc))
     (out/'applicability.json').write_text(json.dumps(feasibility,indent=2))

@@ -8,10 +8,10 @@ HERE=Path(__file__).resolve().parent
 ORDER=['NGC6144','NGC5466','NGC5904','NGC6093','NGC2298','NGC3201']
 
 
-def run(root,workers):
+def run(root,workers,cmc_settings=None):
     root=Path(root).resolve();root.mkdir(parents=True,exist_ok=True)
-    names=('priority_queue.py','prepare_priority_job.py','run_priority_model.py','likelihood_comparison.py','bright_calibration.py')
-    plan=dict(order=ORDER,workers=workers,source_sha256={n:sha256_file(HERE/n) for n in names},target_parameter_posterior_computed=False)
+    names=('priority_queue.py','prepare_priority_job.py','run_priority_model.py','likelihood_comparison.py','adaptive_rates.py','adaptive_checks.py','cmc_library.py','cmc_calibration.py','bright_calibration.py')
+    plan=dict(cmc_sha256=sha256_file(cmc_settings) if cmc_settings else None,order=ORDER,workers=workers,source_sha256={n:sha256_file(HERE/n) for n in names},target_parameter_posterior_computed=False)
     p=root/'plan.json'
     if p.exists() and json.loads(p.read_text())!=plan:raise ValueError('Priority controller changed; choose a new version')
     p.write_text(json.dumps(plan,indent=2));states={}
@@ -38,16 +38,17 @@ def run(root,workers):
     for cid in ORDER:
         dest=root/cid;dest.mkdir(exist_ok=True)
         final=dest/'results/run_status.json'
-        if final.exists() and json.loads(final.read_text()).get('stage')=='completed_model_comparisons_validation_pending':
+        if not cmc_settings and final.exists() and json.loads(final.read_text()).get('stage')=='completed_model_comparisons_validation_pending':
             update(cid,'completed_model_comparisons_validation_pending');continue
         try:
             update(cid,'preparing_repair')
             command('prepare_priority_job.py',['--cluster',cid,'--out',dest/'prepared'],dest/'prepare.log',cid)
             update(cid,'validating_and_running_model_comparisons')
-            command('run_priority_model.py',['--job',dest/'prepared/job.json','--out',dest/'results','--workers',workers],dest/'run.log',cid)
-            update(cid,'completed_model_comparisons_validation_pending',physical_rate_measurement_validated=False)
+            command('run_priority_model.py',['--job',dest/'prepared/job.json','--out',dest/'results','--workers',workers]+(['--cmc-settings',str(Path(cmc_settings).resolve())] if cmc_settings else []),dest/'run.log',cid)
+            update(cid,'conditional_recovery_complete' if cmc_settings else 'completed_model_comparisons_validation_pending',physical_rate_measurement_validated=False)
         except Exception as exc:update(cid,'blocked_or_failed',error=str(exc),physical_rate_measurement_validated=False)
     (root/'finished.json').write_text(json.dumps(dict(finished_utc=datetime.now(timezone.utc).isoformat(),entries=states),indent=2))
+    if cmc_settings:return
     repair=HERE/'outputs/input_repairs_20261101_v1';override=repair/'dispatch_overrides.json'
     settings=json.loads(override.read_text()) if override.exists() else {'excluded_clusters':[]}
     excluded=set(settings.get('excluded_clusters',[]))
@@ -60,7 +61,7 @@ def run(root,workers):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--workers',type=int,default=12);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--workers',type=int,default=12);p.add_argument('--cmc-settings',type=Path);a=p.parse_args()
     if not 1<=a.workers<=12:p.error('Use 1–12 workers locally')
     for key in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'):os.environ[key]='1'
-    run(a.root,a.workers)
+    run(a.root,a.workers,a.cmc_settings)

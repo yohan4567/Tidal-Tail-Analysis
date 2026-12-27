@@ -33,7 +33,7 @@ def validate_window(simulation,duration_myr,max_particles=8,tolerance_pc=.01):
     xyz=np.column_stack([orbit.x(ts,use_physical=False),orbit.y(ts,use_physical=False),orbit.z(ts,use_physical=False)])
     cluster=PlummerPotential(amp=c['mass_msun']*u.Msun,b=meta['plummer_scale_pc']*u.pc,ro=8.,vo=220.)
     amplitude=lambda t: cluster._amp*evolution.ratio(-np.asarray(t)*unit)
-    repeated=integrate_released(initial[ids],age[ids],MWPotential2014,ts,xyz,amplitude,meta['plummer_scale_pc']/8000)
+    repeated=integrate_released(initial[ids],age[ids],MWPotential2014,ts,xyz,amplitude,meta['plummer_scale_pc']/8000,radius_eta=evolution.radius_eta)
     def positions(states):
         return np.column_stack([states[:,0]*np.cos(states[:,5]),states[:,0]*np.sin(states[:,5]),states[:,3]])
     def velocities(states):

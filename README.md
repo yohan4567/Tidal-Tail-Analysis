@@ -23,6 +23,39 @@ Some detailed research documents are currently written in Traditional Chinese.
 
 The main analysis scripts stay at the repository root so existing commands and portable runs can use the same paths.
 
+## Adaptive escape-rate search
+
+New runs of `run_priority_model.py` and the `model_comparison` mode of
+`portable_cluster.py` default to adaptive rates. Existing fixed runs keep
+their grids. Use a new output directory to switch modes. Older ZIP launchers
+keep their original behavior. Run the updated repository launcher from the
+repository root with a verified model-comparison bundle, for example
+
+```powershell
+python portable_cluster.py run --bundle C:\GCResearch\NGC6304_portable_v1 --out outputs/NGC6304_adaptive --rate-grid adaptive --workers 8 --response-workers 4
+python portable_cluster.py status --out outputs/NGC6304_adaptive
+```
+
+- Initial rates in solar masses per Myr are 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20 and 30.
+  The zero row uses one background integral per offset and repeats it over T for plotting.
+  If zero wins, T is undefined. The three offsets share positive-rate dynamics.
+- Each round bisects intervals around sampled local minima with profile q <= 1
+  and around crossings of q = 1. The upper end expands through 50, 80, 120
+  and 200 if its profile q <= 1. All offsets use the union of the requested nodes.
+- Defaults are `--rate-step 0.1 --rate-ceiling 200 --refinements 6`. Step is a
+  local spacing target. The cap and round budget can leave the optimum unresolved.
+  A coarse search can miss narrow modes. Check `plan.adaptive` in each
+  `offset_*/comparison/comparison.json` for pending points, upper truncation and
+  background q. Check `grid/applicability.json` for past-to-present mass ratios.
+  Neither grid spacing nor q <= 1 gives a calibrated uncertainty.
+- The batch folders under `adaptive/` contain reusable simulation and scoring files.
+  Repeat the same command after the previous writer has stopped. Use
+  `--rate-grid fixed` to reproduce the old positive grid in a fresh directory.
+  Legacy posterior workflows remain fixed. For one population prior, add
+  `--adaptive --population-prior PATH` to `production_study.py`, using matching
+  response configs and `--adaptive-step` for local spacing. Results go in
+  `model/comparison/`. Adaptive runs do not compute R/T posteriors or confidence sets.
+
 ## Installation
 
 Python 3.11 has been tested.

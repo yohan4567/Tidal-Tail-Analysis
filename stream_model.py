@@ -32,7 +32,13 @@ def validate(c):
         raise ValueError('n_particles must be even, at least 2 (equal arms)')
     if c['potential'] != 'MWPotential2014':
         raise ValueError('This version supports MWPotential2014 only')
-    from_config(c)
+    evolution=from_config(c)
+    if evolution and evolution.radius_eta and c.get('python_integrator','cartesian') not in ('cartesian','cartesian_batch'):
+        raise ValueError('Evolving radius requires a Cartesian integrator')
+    if evolution:
+        ratio = evolution.radius_ratio(c['duration_myr'])
+        if not np.isfinite(ratio) or ratio <= 0:
+            raise ValueError('Invalid radius history')
     if c.get('release_sampling','uniform') not in ('uniform','stratified'):
         raise ValueError('release_sampling must be uniform or stratified')
 
@@ -157,7 +163,7 @@ def simulate(c, out, resume=False):
                 from dynamics import integrate_released
                 ts=df._progenitor_times
                 xyz=np.column_stack([df._progenitor.x(ts,use_physical=False),df._progenitor.y(ts,use_physical=False),df._progenitor.z(ts,use_physical=False)])
-                options=dict(checkpoint_path=out/'integration_checkpoint.npz',model_identity=hashlib.sha256(json.dumps(signature,sort_keys=True).encode()).hexdigest())
+                options=dict(radius_eta=evolution.radius_eta if evolution else 0.,checkpoint_path=out/'integration_checkpoint.npz',model_identity=hashlib.sha256(json.dumps(signature,sort_keys=True).encode()).hexdigest())
                 integrate=integrate_released
                 method='scipy_DOP853_cartesian_cached_trajectory'
                 if c.get('python_integrator')=='cartesian_batch':
@@ -196,7 +202,9 @@ def simulate(c, out, resume=False):
     if evolution is not None:
         columns['progenitor_mass_at_release_msun']=evolution.mass(lookback)
         grid=np.linspace(0,c['duration_myr'],1001)
-        write_columns(out/'mass_history.csv',dict(lookback_myr=grid,mass_msun=evolution.mass(grid)))
+        write_columns(out/'mass_history.csv',dict(lookback_myr=grid,mass_msun=evolution.mass(grid),
+            half_mass_radius_pc=c['half_mass_radius_pc']*evolution.radius_ratio(grid),
+            plummer_scale_pc=a_pc*evolution.radius_ratio(grid)))
     if not all(np.all(np.isfinite(v)) for k,v in columns.items() if k!='arm'):
         raise RuntimeError('Nonfinite simulation output')
     write_columns(out/'particles.csv', columns)
@@ -217,7 +225,7 @@ def simulate(c, out, resume=False):
     if not np.isclose(weights.sum(), expected_mass):
         raise RuntimeError('Tracer mass normalization failed')
     meta = dict(config=c, integrator=method,native_acceleration=native,plummer_scale_pc=a_pc, n_tracers=len(weights),
-                model_version='prescribed_mass_history_v1' if evolution is not None else 'fixed_dynamics_amplitude_v1',
+                model_version=evolution.version if evolution is not None else 'fixed_dynamics_amplitude_v1',
                 dynamics_mass_history=None if evolution is None else evolution.metadata(),
                 release_time_sampling='stratified_lookback_both_arms' if c.get('release_sampling')=='stratified' else 'uniform_lookback_both_arms',
                 represented_duration_myr=represented_time, represented_mass_msun=float(weights.sum()),
@@ -236,6 +244,8 @@ def simulate(c, out, resume=False):
     meta['particles_sha256']=sha256_file(out/'particles.csv')
     if evolution is not None:
         meta['limitations'][0]='Prescribed evolving progenitor mass; fixed Plummer radius; no internal relaxation or stellar-evolution feedback.'
+        if evolution.radius_eta:
+            meta['limitations'][0]='Prescribed mass and Plummer scale history. Chen launch law unchanged. No internal relaxation.'
         meta['limitations'][-1]='Each physical reference rate requires its own dynamics; arbitrary amplitude rescaling is not a coupled rate inference.'
     (out/'run.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
     fig, axes = plt.subplots(1,3,figsize=(15,4.5),constrained_layout=True)
