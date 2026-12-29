@@ -27,6 +27,7 @@ On Linux or macOS, use `.venv/bin/python`. The demo saves a new JSON file. Choos
 | Run a prepared analysis on another PC | [Transfer and verification](docs/operations/NGC362_GIT_CLONE.md) |
 | Compare escape rates and lookback times | [Adaptive search](docs/ANALYSIS_GUIDE.md#adaptive-escape-rate-search) |
 | Calibrate the mass function and radius evolution | [CMC model matching](docs/methods/CMC_CALIBRATION.md) |
+| Test how CMC escape slopes transfer across models | [16-cluster diagnostics](docs/methods/CMC_TRANSFER_16.md) |
 | Assess the results | [Validation](docs/validation/VALIDATION.md) · [Reporting limits](docs/methods/ABSOLUTE_RATE_REQUIREMENTS_ZH.md) |
 
 **For real observations**, supply the Gaia fields, calibration products and external selection project described in the setup guide. Inferred rates depend on the assumed stellar population, selection function, background and dynamics.

@@ -15,6 +15,7 @@ Start with [installation and data](SETUP_AND_DATA.md) or [a new cluster run](FRE
 ## Methods and models
 
 - [CMC calibration](methods/CMC_CALIBRATION.md)
+- [CMC escape slopes and cross-validation for 16 clusters](methods/CMC_TRANSFER_16.md)
 - [Population review for complex clusters](methods/POPULATION_REVIEW.md)
 - [ABSOLUTE RATE REQUIREMENTS ZH](methods/ABSOLUTE_RATE_REQUIREMENTS_ZH.md)
 - [BAYESIAN POPULATION INFERENCE](methods/BAYESIAN_POPULATION_INFERENCE.md)
