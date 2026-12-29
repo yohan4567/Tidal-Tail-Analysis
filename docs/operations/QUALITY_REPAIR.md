@@ -11,7 +11,7 @@ The held-out field check subtracts held-out counts and successes before fitting.
 ## Separate, frozen experiment
 
 ```powershell
-.\.venv\Scripts\python.exe repair_quality_calibration.py prepare --root outputs/cluster_survey_29_v1 --cluster NGC6144 --out outputs/NGC6144_quality_repair_v2
+.\.venv\Scripts\python.exe src/repair_quality_calibration.py prepare --root outputs/cluster_survey_29_v1 --cluster NGC6144 --out outputs/NGC6144_quality_repair_v2
 .\.venv\Scripts\python.exe -u outputs/NGC6144_quality_repair_v2/frozen_code/repair_quality_calibration.py validate --repair outputs/NGC6144_quality_repair_v2
 ```
 

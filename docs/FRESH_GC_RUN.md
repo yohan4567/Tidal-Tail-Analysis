@@ -93,6 +93,8 @@ On repeated request timeouts, retry the same failed target with smaller chunks (
 from pathlib import Path
 import json
 import pandas as pd
+import sys
+sys.path.insert(0, str(Path('src').resolve()))
 from selection_bridge import DEFAULT_STUDY, REQUIRED, load_study
 
 master = pd.read_csv(DEFAULT_STUDY / 'catalogs/master_clusters.csv').set_index('id')
@@ -134,7 +136,7 @@ foreach ($cluster in $clusters) {
         Write-Warning "Observed analysis failed for $cluster; check its logs. Continuing."
         continue
     }
-    .\.venv\Scripts\python.exe make_config.py $cluster --out "$root/$cluster/adopted_dynamics.json"
+    .\.venv\Scripts\python.exe src/make_config.py $cluster --out "$root/$cluster/adopted_dynamics.json"
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "Dynamics configuration failed for $cluster; inspect the error before inference."
     }
@@ -149,7 +151,7 @@ Download the real completeness map and the measured mass-function source table o
 
 ```powershell
 if (-not (Test-Path 'outputs/cache/gaia/allsky_uniq_10.fits')) {
-    .\.venv\Scripts\python.exe selection_model.py fetch-gaia-map --mode multi --out outputs/cache/gaia/allsky_uniq_10.fits
+    .\.venv\Scripts\python.exe src/selection_model.py fetch-gaia-map --mode multi --out outputs/cache/gaia/allsky_uniq_10.fits
     if ($LASTEXITCODE -ne 0) { throw 'Completeness-map download failed.' }
 }
 if (-not (Test-Path 'outputs/empirical_mf_source/parameter.html')) {
@@ -161,7 +163,7 @@ if (-not (Test-Path 'outputs/empirical_mf_source/parameter.html')) {
 ## Run conditional mass-loss inference
 
 ```powershell
-.\.venv\Scripts\python.exe -u run_deadline_queue.py --root $root --clusters NGC6093 NGC1851 NGC6341 --workers 12 --memory-budget-gib 24
+.\.venv\Scripts\python.exe -u src/run_deadline_queue.py --root $root --clusters NGC6093 NGC1851 NGC6341 --workers 12 --memory-budget-gib 24
 ```
 
 Use 12 workers only on a suitable PC; reduce `--workers` and the RAM budget for a smaller machine. The RAM budget is a soft scheduling/headroom check, not an operating-system memory limit. The queue runs one cluster at a time and uses workers within its numerical stages. It prepares missing official isochrones and Gaia calibration samples, so network access is needed. It logs a failed or blocked cluster and continues to the next.
@@ -190,7 +192,7 @@ After an orderly interruption, rerun the same queue command to reuse valid check
 For example, after fixing a failed download or calibration input:
 
 ```powershell
-.\.venv\Scripts\python.exe -u run_deadline_queue.py --root outputs/new_gcs_6093_1851_6341 --clusters NGC6093 NGC1851 NGC6341 --workers 12 --memory-budget-gib 24 --retry-failed
+.\.venv\Scripts\python.exe -u src/run_deadline_queue.py --root outputs/new_gcs_6093_1851_6341 --clusters NGC6093 NGC1851 NGC6341 --workers 12 --memory-budget-gib 24 --retry-failed
 ```
 
 An expected NGC 1851 population hold is not fixed by retrying. For a new PowerShell session, first return to the repository and restore the external-project environment variables. The literal output path in the resume command avoids relying on the old `$root` variable.

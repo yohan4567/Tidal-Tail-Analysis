@@ -10,8 +10,8 @@ $repair=(Resolve-Path -LiteralPath $RepairPath).Path
 $dispatcher=Join-Path $repair 'dispatch/dispatch_repair_queue.py'
 if (-not (Test-Path -LiteralPath $dispatcher)) {
     New-Item -ItemType Directory -Force (Split-Path -Parent $dispatcher) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repo 'dispatch_repair_queue.py') -Destination $dispatcher
-    Copy-Item -LiteralPath (Join-Path $repo 'provenance.py') -Destination (Join-Path (Split-Path -Parent $dispatcher) 'provenance.py')
+    Copy-Item -LiteralPath (Join-Path $repo 'src/dispatch_repair_queue.py') -Destination $dispatcher
+    Copy-Item -LiteralPath (Join-Path $repo 'src/provenance.py') -Destination (Join-Path (Split-Path -Parent $dispatcher) 'provenance.py')
 }
 $excluded=@()
 $overrides=Join-Path $repair 'dispatch_overrides.json'

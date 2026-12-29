@@ -70,7 +70,7 @@ def run(selection, simulation, configs, output, particle_count=128, study=DEFAUL
     result=dict(particles=len(particles),cases=len(cases),draws=spec['observation_draws'],bitwise_equal=True,
         reference_seconds=reference_seconds,shared_seconds=shared_seconds,speedup=reference_seconds/shared_seconds,
         signal_counts=[float(a[0].sum()) for a in reference],
-        source_sha256={p:sha256_file(p) for p in ('response_model.py','response_shared.py','benchmark_response_shared.py')},
+        source_sha256={p:sha256_file(Path(__file__) if p == Path(__file__).name else Path(__file__).resolve().parents[2]/'src'/p) for p in ('response_model.py','response_shared.py','benchmark_response_shared.py')},
         limitation='Subset benchmark, not a full-grid scientific validation or end-to-end speedup')
     output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2));return result

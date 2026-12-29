@@ -2,7 +2,7 @@
 
 ## Pal 5 本次重跑
 
-執行 `python run_tail_study.py --workers 8`，以 Koch et al. (2004) 的南／北尾巴
+執行 `python src/run_tail_study.py --workers 8`，以 Koch et al. (2004) 的南／北尾巴
 質量函數分別建立五點斜率求積，保留 16 個流失率、20 個回溯時間、3 個動力學種子
 及既有觀測抽樣設定。48 組已完成的動力學只在相容性檢查通過時重用。
 新版模板與後驗存放 `Pal5/tail_mf_literature_v1`，不覆寫 δ 網格。

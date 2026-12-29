@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import run_deadline_queue as queue
-import refresh_cluster_progress as progress
+from tools.reports import refresh_cluster_progress as progress
 
 
 class Child:

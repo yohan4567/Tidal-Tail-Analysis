@@ -3,7 +3,7 @@
 Run after preparing the real-input calibration bundle and baseline analysis:
 
 ```powershell
-.\.venv\Scripts\python.exe validate_science.py --bundle outputs/Pal5_science_calibration/bundle --baseline outputs/Pal5_real_inputs_baseline --simulation outputs/Pal5_hybrid_v2/simulation --out outputs/Pal5_science_validation --workers 2 --particles 4000 --gof-trials 200
+.\.venv\Scripts\python.exe src/validate_science.py --bundle outputs/Pal5_science_calibration/bundle --baseline outputs/Pal5_real_inputs_baseline --simulation outputs/Pal5_hybrid_v2/simulation --out outputs/Pal5_science_validation --workers 2 --particles 4000 --gof-trials 200
 ```
 
 The suite saves its plan (input/configuration/source hashes and thresholds)
@@ -53,7 +53,7 @@ spatial bins or all aspects of the model.
 ## Conditional goodness of fit
 
 ```powershell
-.\.venv\Scripts\python.exe fit_diagnostics.py --input outputs/Pal5_real_inputs_baseline/response/calibrated_counts.npz --out outputs/Pal5_conditional_gof --trials 200
+.\.venv\Scripts\python.exe src/fit_diagnostics.py --input outputs/Pal5_real_inputs_baseline/response/calibrated_counts.npz --out outputs/Pal5_conditional_gof --trials 200
 ```
 
 The statistic is twice the difference between the saturated-count log likelihood

@@ -1,6 +1,6 @@
 # Remaining-cluster queue
 
-Run `python run_remaining_survey.py --workers 10 --response-workers 3 --prepare-workers 2`.
+Run `python src/run_remaining_survey.py --workers 10 --response-workers 3 --prepare-workers 2`.
 The default sample excludes completed Pal 5. Up to two preparation subprocesses
 run while a single cluster grid uses the numerical worker budget. This prevents
 multiplying ten dynamics workers by the number of clusters.

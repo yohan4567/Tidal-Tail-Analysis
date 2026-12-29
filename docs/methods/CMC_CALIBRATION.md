@@ -8,7 +8,7 @@ the orbit of an observed cluster. Use a fresh output directory for each run.
 ## Inspect a model
 
 ```sh
-python cmc_calibration.py model.tar.gz --age-myr 12000 --window-myr 2000 --range-msun 0.29 0.81 --out outputs/cmc_inspect
+python src/cmc_calibration.py model.tar.gz --age-myr 12000 --window-myr 2000 --range-msun 0.29 0.81 --out outputs/cmc_inspect
 ```
 
 The closest snapshot within 50 Myr defines the endpoint. Inspect the actual
@@ -34,7 +34,7 @@ and lookback grid. It is a calibration choice independent of the fitted T.
 ## Prepare a target
 
 ```sh
-python cmc_calibration.py model.tar.gz --age-myr 12000 --window-myr 2000 --config adopted_dynamics.json --html parameter.html --isochrone isochrone.csv --reference response_0.json --scales 0.3 0.3 0.2 --max-distance 2 --out outputs/cmc_target
+python src/cmc_calibration.py model.tar.gz --age-myr 12000 --window-myr 2000 --config adopted_dynamics.json --html parameter.html --isochrone isochrone.csv --reference response_0.json --scales 0.3 0.3 0.2 --max-distance 2 --out outputs/cmc_target
 ```
 
 Replace the example paths with the target's coupled configuration, mass

@@ -31,14 +31,14 @@ def run(root,wait_for,previous):
     while not (Path(wait_for)/'observed_transfer_manifest.json').exists():time.sleep(30)
     update('preparing_remaining_observations')
     with (root/'observations.log').open('a',encoding='utf-8') as log:
-        result=subprocess.run([sys.executable,'-u',str(HERE/'prepare_transfer_batch.py'),'--root',str(root),
+        result=subprocess.run([sys.executable,'-u',str(HERE/'src/prepare_transfer_batch.py'),'--root',str(root),
             '--previous-transfer',str(Path(previous).resolve()),'--clusters',*REVIEWS],cwd=HERE,stdout=log,stderr=subprocess.STDOUT,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     if result.returncode:raise RuntimeError('Observation producer failed; inspect observations.log')
     update('packaging_review_inputs')
     package=root/'review_work_package';package.mkdir(exist_ok=False)
     code=package/'code';code.mkdir()
-    for p in HERE.glob('*.py'):shutil.copy2(p,code/p.name)
+    for p in (HERE/'src').glob('*.py'):shutil.copy2(p,code/p.name)
     if (HERE/'.galpyrc').exists():shutil.copy2(HERE/'.galpyrc',code/'.galpyrc')
     shutil.copytree(HERE/'configs',code/'configs');shutil.copy2(HERE/'LICENSE',package/'LICENSE')
     study=package/'study';(study/'catalogs').mkdir(parents=True);(study/'gaia_fields').mkdir()

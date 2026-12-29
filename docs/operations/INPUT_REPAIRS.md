@@ -25,8 +25,8 @@ M62 (NGC 6266), and M2 (NGC 7089).
   Existing simulations/checkpoints are reused only after exact source, config,
   dependency and checksum checks.
 
-The root production modules are left unchanged while the original queue is
-active. `repair_survey_inputs.py bootstrap` creates a frozen source snapshot with
+The production modules in `src/` are left unchanged while the original queue is
+active. `python src/repair_survey_inputs.py bootstrap` creates a frozen source snapshot with
 the changes above and hashes its inputs. The repair run uses this snapshot.
 
 ## Commands (PowerShell, from the repository root)
@@ -37,7 +37,7 @@ Set `GC_TIDAL_STUDY` to the matching external selection repository if needed.
 
 ```powershell
 $repair = 'outputs/input_repairs_new_version'
-.\.venv\Scripts\python.exe repair_survey_inputs.py bootstrap --source outputs/cluster_survey_29_v1 --out $repair
+.\.venv\Scripts\python.exe src/repair_survey_inputs.py bootstrap --source outputs/cluster_survey_29_v1 --out $repair
 .\.venv\Scripts\python.exe "$repair/frozen_code/repair_survey_inputs.py" prepare --out $repair
 # Run only after other full analysis queues have stopped:
 .\.venv\Scripts\python.exe "$repair/frozen_code/repair_survey_inputs.py" run --out $repair --workers 12

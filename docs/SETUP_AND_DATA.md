@@ -15,6 +15,12 @@ python -m venv .venv
 
 Linux/macOS 改用 `.venv/bin/python`。galpy 原生 C extension 無法載入時，本專案有較慢的 CPU 積分路徑。
 
+## 專案位置與執行方式
+
+請從專案根目錄執行指令。常用的五個入口仍可直接執行，例如 `python portable_cluster.py --help`。其他分析程式請加上 `src/`，例如 `python src/cmc_calibration.py --help`。報表及驗證工具改用 `python -m tools.類別.模組名稱`，詳見[工具清單](../tools/README.md)。舊移機包仍使用包內附帶的程式及指令。
+
+程式會檢查部分來源檔案的雜湊值。延續既有實驗時，請保留原版程式和輸出目錄。新版實驗請另開輸出目錄。
+
 ## 不需要外部資料的核心測試
 
 ```powershell

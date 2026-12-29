@@ -13,7 +13,7 @@
 
 ```powershell
 python -m pip --python .venv/Scripts/python.exe install -r requirements.txt
-.\.venv\Scripts\python.exe selection_model.py fetch-gaia-map --mode multi --out outputs/cache/gaia/allsky_uniq_10.fits
+.\.venv\Scripts\python.exe src/selection_model.py fetch-gaia-map --mode multi --out outputs/cache/gaia/allsky_uniq_10.fits
 ```
 
 原生套件為可選安裝：`requirements-observation.txt`。
@@ -39,7 +39,7 @@ PARSEC 檔案必須選擇 Gaia 相容光度系統，而且只含一個年齡／�
 輸入星等必須是未消光的絕對星等，避免在 response 階段再加一次消光。
 
 ```powershell
-.\.venv\Scripts\python.exe population_model.py --isochrone isochrone.dat --age-years 12000000000 --metallicity-dex -1.4 --mass-basis isochrone_current_stellar_mass --source-description "Actual model version, abundance assumptions and source" --out outputs/population_calibrated
+.\.venv\Scripts\python.exe src/population_model.py --isochrone isochrone.dat --age-years 12000000000 --metallicity-dex -1.4 --mass-basis isochrone_current_stellar_mass --source-description "Actual model version, abundance assumptions and source" --out outputs/population_calibrated
 ```
 
 上述年齡與金屬量只示範語法，須換成有來源的輸入。
@@ -63,13 +63,13 @@ PARSEC 檔案必須選擇 Gaia 相容光度系統，而且只含一個年齡／�
 先生成可檢查的 ADQL：
 
 ```powershell
-.\.venv\Scripts\python.exe selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 1 --g-max 21 --out outputs/quality_parent/query.adql
+.\.venv\Scripts\python.exe src/selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 1 --g-max 21 --out outputs/quality_parent/query.adql
 ```
 
 若要從 ESA TAP 直接下載，使用新路徑：
 
 ```powershell
-.\.venv\Scripts\python.exe selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 1 --g-max 21 --download --max-records 250000 --out outputs/quality_parent/parent.csv.gz
+.\.venv\Scripts\python.exe src/selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 1 --g-max 21 --download --max-records 250000 --out outputs/quality_parent/parent.csv.gz
 ```
 
 此查詢只限制天區與 G，包含科學切選所需欄位、誤差相關係數與 G/BP/RP flux SNR。
@@ -96,7 +96,7 @@ grid.json 介面：
 x/y 是相對中心的 gnomonic 座標（度）；c 是 G-RP。實際格子要按樣本量與支持範圍選擇，以上不是通用最佳設定。
 
 ```powershell
-.\.venv\Scripts\python.exe selection_model.py calibrate-quality --parent outputs/quality_parent/parent.csv.gz --parent-metadata outputs/quality_parent/parent.csv.json --grid grid.json --min-parent 20 --out outputs/quality_calibrated
+.\.venv\Scripts\python.exe src/selection_model.py calibrate-quality --parent outputs/quality_parent/parent.csv.gz --parent-metadata outputs/quality_parent/parent.csv.json --grid grid.json --min-parent 20 --out outputs/quality_calibrated
 ```
 
 拆成兩個條件：
@@ -179,8 +179,8 @@ calibration_draws 控制共享品質 map 的 Beta 抽樣；用相同觀測亂數
 亦可單獨重算觀測響應：
 
 ```powershell
-.\.venv\Scripts\python.exe response_model.py --selection outputs/Pal5_weighted/selection --run outputs/Pal5_1gyr --config outputs/response.json --out outputs/response_variant
-.\.venv\Scripts\python.exe fit_rate.py --input outputs/response_variant/calibrated_counts.npz --out outputs/variant_rate.json
+.\.venv\Scripts\python.exe src/response_model.py --selection outputs/Pal5_weighted/selection --run outputs/Pal5_1gyr --config outputs/response.json --out outputs/response_variant
+.\.venv\Scripts\python.exe src/fit_rate.py --input outputs/response_variant/calibrated_counts.npz --out outputs/variant_rate.json
 ```
 
 輸出 response_maps.npz、calibrated_counts.npz、response.json、response.png。
@@ -197,7 +197,7 @@ calibration_draws 控制共享品質 map 的 Beta 抽樣；用相同觀測亂數
 它自動納入的是提供的品質／可得率 map 抽樣；沒有憑空包含人口、銀河勢、背景錯配等未提供的系統誤差。
 
 ```powershell
-.\.venv\Scripts\python.exe compare_models.py --templates outputs/modelA/calibrated_counts.npz outputs/modelB/calibrated_counts.npz --out outputs/model_comparison
+.\.venv\Scripts\python.exe -m tools.validation.compare_models --templates outputs/modelA/calibrated_counts.npz outputs/modelB/calibrated_counts.npz --out outputs/model_comparison
 ```
 
 程式核對觀測格子、背景、選星與質量定義一致，回報相對 likelihood 分數與參數。
@@ -230,7 +230,7 @@ CSV 欄位：lookback_myr、escaped_stellar_rate_msun_myr。必須覆蓋 [0,dura
 ## 11. 恢復與收斂檢查
 
 ```powershell
-.\.venv\Scripts\python.exe validate_response.py --input outputs/response_variant/calibrated_counts.npz --amplitudes 0 0.5 1 2 --trials 20 --out outputs/response_recovery
+.\.venv\Scripts\python.exe -m tools.validation.validate_response --input outputs/response_variant/calibrated_counts.npz --amplitudes 0 0.5 1 2 --trials 20 --out outputs/response_recovery
 .\.venv\Scripts\python.exe -m unittest -v tests.test_model tests.test_selection tests.test_extent tests.test_observation tests.test_dynamics
 ```
 

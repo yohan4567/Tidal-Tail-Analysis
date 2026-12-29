@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares, minimize_scalar
 
-from plot_selected_mlr import BLUE,ols,panel,sha
+from tools.reports.plot_selected_mlr import BLUE,ols,panel,sha
 
 
 def rational_fit(rows):

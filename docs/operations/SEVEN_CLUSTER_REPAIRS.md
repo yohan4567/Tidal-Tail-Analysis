@@ -46,13 +46,13 @@ thresholds and donor feature distances are not silently relaxed.
 From the repository root, first prepare the three composition inputs:
 
 ```powershell
-.\.venv\Scripts\python.exe -u repair_four_populations.py --root outputs/seven_cluster_repairs_20261101_v1/composition --clusters NGC6341 NGC7099 NGC7078 --inputs-only
+.\.venv\Scripts\python.exe -u src/repair_four_populations.py --root outputs/seven_cluster_repairs_20261101_v1/composition --clusters NGC6341 NGC7099 NGC7078 --inputs-only
 ```
 
 After that command completes, prepare and validate the seven targets:
 
 ```powershell
-.\.venv\Scripts\python.exe -u repair_seven_clusters.py --root outputs/seven_cluster_repairs_20261101_v1
+.\.venv\Scripts\python.exe -u src/repair_seven_clusters.py --root outputs/seven_cluster_repairs_20261101_v1
 ```
 
 Use one writer per output directory. The worker downloads inputs before running
@@ -108,7 +108,7 @@ their allocation.
 For the November 1 recovery roots:
 
 ```powershell
-.\.venv\Scripts\python.exe -u queue_repaired_seven.py --root outputs/q7r --workers 12
+.\.venv\Scripts\python.exe -u src/queue_repaired_seven.py --root outputs/q7r --workers 12
 ```
 
 Only one instance may own an output root. `plan.json` records the immutable queue
@@ -131,7 +131,7 @@ and physical systematic checks remain necessary for an absolute-rate claim.
 
 ## November 2 follow-up repairs
 
-`resume_indexed_calibrations.py --bright-tiles --exact-quality-screening` also
+`python src/resume_indexed_calibrations.py --bright-tiles --exact-quality-screening` also
 supports NGC 6304, NGC 6355 and NGC 6541. A complete bright census can now use
 indexed, recursively subdivided HEALPix queries instead of retrying an expensive
 cone. `verify_bright_design` checks every leaf's sky/G-only query, disjointness,

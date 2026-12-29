@@ -56,7 +56,7 @@
 
 ```powershell
 python -m unittest discover -q
-python audit_experiment.py --root outputs/cluster_survey_29_v1 --out outputs/experiment_audit_v1
+python -m tools.validation.audit_experiment --root outputs/cluster_survey_29_v1 --out outputs/experiment_audit_v1
 ```
 
 檢查報告放在 `outputs/experiment_audit_v1/AUDIT_ZH.md` 與 `audit.json`。

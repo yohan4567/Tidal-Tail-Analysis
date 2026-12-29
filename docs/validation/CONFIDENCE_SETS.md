@@ -6,7 +6,7 @@ sets** using the exact template inputs and pixel grouping recorded in
 background and signal states all use the same disjoint pixel sums.
 
 ```powershell
-python science_validation.py --templates-manifest outputs/Pal5_followup/templates.json --scores outputs/Pal5_followup/scores/joint_grid.json --out outputs/Pal5_followup/validation95 --calibration 200 --validation 300 --background-scales 0.9 1.0 1.1 --seed 161803
+python src/science_validation.py --templates-manifest outputs/Pal5_followup/templates.json --scores outputs/Pal5_followup/scores/joint_grid.json --out outputs/Pal5_followup/validation95 --calibration 200 --validation 300 --background-scales 0.9 1.0 1.1 --seed 161803
 ```
 
 The background-scale list is an explicitly declared sensitivity grid, not a

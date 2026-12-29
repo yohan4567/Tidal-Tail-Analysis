@@ -67,9 +67,9 @@
 60 項測試通過，包括分層權重、巢狀取樣、完整分析串接、profile 目標與排序門檻。分析腳本曾發生密度比較的順序錯誤，已修正並加入完整串接回歸測試；沒有改動已生成的軌道或觀測模板。原分析計畫與修正紀錄均保留。
 
 ```powershell
-.\.venv\Scripts\python.exe dense_convergence.py --study outputs/Pal5_dense_8000_v1 --selection outputs/Pal5_real_inputs_baseline/selection --out outputs/new_dense_analysis
+.\.venv\Scripts\python.exe -m tools.validation.dense_convergence --study outputs/Pal5_dense_8000_v1 --selection outputs/Pal5_real_inputs_baseline/selection --out outputs/new_dense_analysis
 
-.\.venv\Scripts\python.exe profile_recovery.py --templates-manifest outputs/Pal5_joint_validation_v1/baseline/templates.json --manifest outputs/profile_recovery_v2_inputs/enlarged_independent_injections.json --out outputs/new_profile_test --calibration 500 --validation 500 --seed 271828
+.\.venv\Scripts\python.exe src/profile_recovery.py --templates-manifest outputs/Pal5_joint_validation_v1/baseline/templates.json --manifest outputs/profile_recovery_v2_inputs/enlarged_independent_injections.json --out outputs/new_profile_test --calibration 500 --validation 500 --seed 271828
 
 .\.venv\Scripts\python.exe -m tools.reports.summarize_improvement_tests
 ```

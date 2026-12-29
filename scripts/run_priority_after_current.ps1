@@ -26,7 +26,7 @@ if ($existing) {
 $env:OPENBLAS_NUM_THREADS='1';$env:OMP_NUM_THREADS='1';$env:MKL_NUM_THREADS='1'
 Save-State 'running_priority_six'
 $ErrorActionPreference='Continue'
-& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'priority_queue.py') --root $root --workers $Workers *> (Join-Path $root 'queue.log')
+& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'src/priority_queue.py') --root $root --workers $Workers *> (Join-Path $root 'queue.log')
 $code=$LASTEXITCODE
 $ErrorActionPreference='Stop'
 if ($code -ne 0) { Save-State 'controller_failed';exit $code }
@@ -46,10 +46,10 @@ if ($preparation) {
 }
 Save-State 'continuing_other_prepared_repairs'
 $ErrorActionPreference='Continue'
-& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'dispatch_repair_queue.py') --repair $repair --workers $Workers *> (Join-Path $root 'remaining_repairs.log')
+& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'src/dispatch_repair_queue.py') --repair $repair --workers $Workers *> (Join-Path $root 'remaining_repairs.log')
 $ErrorActionPreference='Stop'
 Save-State 'continuing_remaining_original_targets'
 $ErrorActionPreference='Continue'
-& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'run_deadline_queue.py') --workers $Workers --memory-budget-gib 24 *> (Join-Path $root 'remaining_targets.log')
+& (Join-Path $repo '.venv/Scripts/python.exe') -u (Join-Path $repo 'src/run_deadline_queue.py') --workers $Workers --memory-budget-gib 24 *> (Join-Path $root 'remaining_targets.log')
 $ErrorActionPreference='Stop'
 Save-State 'all_passes_finished_check_cluster_statuses'

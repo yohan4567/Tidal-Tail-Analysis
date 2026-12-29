@@ -6,7 +6,7 @@ It reads the local comparison folders and discovers every numeric `NGC` folder
 under the adjacent `results` directory, including newly returned clusters.
 
 ```powershell
-.\.venv\Scripts\python.exe consolidate_completed_results.py --out outputs/consolidated_results_NEW_VERSION --doc "C:/path/to/Claude資料表.docx"
+.\.venv\Scripts\python.exe -m tools.reports.consolidate_completed_results --out outputs/consolidated_results_NEW_VERSION --doc "C:/path/to/Claude資料表.docx"
 ```
 
 Use a fresh output directory. The supplied document contains the 29-cluster

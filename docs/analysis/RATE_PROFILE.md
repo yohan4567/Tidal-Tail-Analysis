@@ -4,7 +4,7 @@ The calibrated pipeline automatically writes `rate_profile/profile.png`, an SVG,
 the scanned values in CSV, and metadata in JSON. To plot an existing response:
 
 ```powershell
-.\.venv\Scripts\python.exe plot_rate_profile.py --input outputs/Pal5_hybrid_v2/response/calibrated_counts.npz --out outputs/Pal5_hybrid_v2/rate_profile_new --label Pal5
+.\.venv\Scripts\python.exe src/plot_rate_profile.py --input outputs/Pal5_hybrid_v2/response/calibrated_counts.npz --out outputs/Pal5_hybrid_v2/rate_profile_new --label Pal5
 ```
 
 Use a new output directory. Optional `--points`, `--min-rate`, and `--max-rate`

@@ -55,7 +55,7 @@ def run(root,after=None):
         checked=root/'checked';pooled=bool((q.arrays['n_available']<q.minimum).any())
         stage(prepared,checked,HERE/'outputs/rc2',pool=pooled)
         if not (checked/'repair_manifest.json').exists():
-            update('testing_small_response',spatial_pooling=pooled);command(HERE/'recover_compact_repairs.py',['--finish',checked])
+            update('testing_small_response',spatial_pooling=pooled);command(HERE/'src/recover_compact_repairs.py',['--finish',checked])
         manifest=read(checked/'repair_manifest.json');state=read(checked/'input_status.json')[cid]
         job=dict(cluster=cid,code=manifest['snapshot'],study=str(study),config=str(source/'coupled_dynamics.json'),
             selection=str(source/'selection'),isochrone=str(inp/'isochrone.dat'),reference=state['reference'],html=str(checked/'mf_source.html'),
@@ -64,14 +64,14 @@ def run(root,after=None):
         jobpath=root/'job.json'
         if jobpath.exists() and read(jobpath)!=job:raise ValueError('Job identity changed')
         dump(jobpath,job)
-        update('testing_full_duration_support');command(HERE/'run_priority_model.py',
+        update('testing_full_duration_support');command(HERE/'src/run_priority_model.py',
             ['--job',jobpath,'--out',root/'support','--workers',1,'--validate-only'])
         package=root/'pkgs/NGC3201_v2';validation=root/'v'
         if not package.with_suffix('.zip').exists():
-            update('exporting_package');command(HERE/'portable_cluster.py',['export','--repair',checked,'--cluster',cid,
+            update('exporting_package');command(HERE/'src/portable_cluster.py',['export','--repair',checked,'--cluster',cid,
                 '--out',package,'--analysis-kind','model_comparison'])
         if not (validation/'validation.json').exists():
-            update('checking_relocated_response');command(HERE/'validate_transfer_package.py',
+            update('checking_relocated_response');command(HERE/'src/validate_transfer_package.py',
                 ['--bundle',package,'--simulation',checked/'preflight/simulation','--out',validation])
         if read(validation/'validation.json')['stage']!='relocated_small_response_passed':raise ValueError('Relocation not validated')
         archive=package.with_suffix('.zip')
@@ -87,7 +87,7 @@ def run(root,after=None):
                 if all(s.get(c,{}).get('stage') in terminal for c in ('NGC5904','NGC6093')):break
                 update('ready_waiting_for_M5_M80',**entry);time.sleep(30)
             update('running_repaired_model_comparisons',**entry)
-            command(HERE/'run_priority_model.py',['--job',jobpath,'--out',root/'results','--workers',12])
+            command(HERE/'src/run_priority_model.py',['--job',jobpath,'--out',root/'results','--workers',12])
             update('completed_model_comparisons_validation_pending',**entry)
     except Exception as exc:update('repair_failed',error=str(exc))
 

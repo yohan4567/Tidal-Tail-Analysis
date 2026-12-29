@@ -4,6 +4,8 @@ Start with [installation and data](SETUP_AND_DATA.md) or [a new cluster run](FRE
 
 ## Main guides
 
+- [Analysis guide and command examples](ANALYSIS_GUIDE.md)
+- [Source code map](../src/README.md)
 - [EXPERIMENTAL METHOD ZH](EXPERIMENTAL_METHOD_ZH.md)
 - [FRESH GC RUN](FRESH_GC_RUN.md)
 - [POPULATION REGISTRY ZH](POPULATION_REGISTRY_ZH.md)
@@ -12,6 +14,8 @@ Start with [installation and data](SETUP_AND_DATA.md) or [a new cluster run](FRE
 
 ## Methods and models
 
+- [CMC calibration](methods/CMC_CALIBRATION.md)
+- [Population review for complex clusters](methods/POPULATION_REVIEW.md)
 - [ABSOLUTE RATE REQUIREMENTS ZH](methods/ABSOLUTE_RATE_REQUIREMENTS_ZH.md)
 - [BAYESIAN POPULATION INFERENCE](methods/BAYESIAN_POPULATION_INFERENCE.md)
 - [ESCAPING POPULATION STRATEGY ZH](methods/ESCAPING_POPULATION_STRATEGY_ZH.md)
@@ -39,7 +43,6 @@ Start with [installation and data](SETUP_AND_DATA.md) or [a new cluster run](FRE
 
 ## Batch runs and transfers
 
-- [COMPUTER ALLOCATION](operations/COMPUTER_ALLOCATION.md)
 - [FAST TRANSFER](operations/FAST_TRANSFER.md)
 - [INPUT REPAIRS](operations/INPUT_REPAIRS.md)
 - [NGC362 GIT CLONE](operations/NGC362_GIT_CLONE.md)

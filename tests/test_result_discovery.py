@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from plot_mlr_parameters import comparison_directories
+from tools.reports.plot_mlr_parameters import comparison_directories
 
 
 class ResultDiscoveryTests(unittest.TestCase):

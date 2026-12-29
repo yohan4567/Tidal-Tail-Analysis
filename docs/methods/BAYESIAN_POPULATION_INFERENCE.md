@@ -83,7 +83,7 @@ Global cluster MF data are an external input, not a measured escaping MF.
 Existing templates can be reanalysed without redoing dynamics:
 
 ```powershell
-python bayesian_grid.py --grid PATH_TO_GRID --out NEW_POSTERIOR_DIRECTORY
+python src/bayesian_grid.py --grid PATH_TO_GRID --out NEW_POSTERIOR_DIRECTORY
 ```
 
 New production runs now invoke this inference after their existing diagnostics.
@@ -92,7 +92,7 @@ prepares cluster-specific constrained populations, reuses
 verified 48-run dynamics, rebuilds response templates and evaluates posteriors:
 
 ```powershell
-python run_empirical_study.py --clusters Pal5 NGC288 --response-workers 2
+python src/run_empirical_study.py --clusters Pal5 NGC288 --response-workers 2
 ```
 
 Outputs are separate under `<cluster>/empirical_mf_v1/offset_*/`; the live state is

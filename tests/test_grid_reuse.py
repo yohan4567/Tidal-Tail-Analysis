@@ -8,7 +8,7 @@ from provenance import sha256_file
 class GridReuseTests(unittest.TestCase):
     def fixture(self,root,complete):
         src=root/'source';src.mkdir();config=dict(n_particles=2,seed=5)
-        signature=dict(config=config,source_sha256={'batch_dynamics.py':sha256_file('batch_dynamics.py')},versions={'numpy':version('numpy')})
+        signature=dict(config=config,source_sha256={'batch_dynamics.py':sha256_file(Path(__file__).resolve().parents[1]/'src/batch_dynamics.py')},versions={'numpy':version('numpy')})
         (src/'simulation_input.json').write_text(json.dumps(signature))
         if complete:
             (src/'particles.csv').write_text('value\n1\n2\n')

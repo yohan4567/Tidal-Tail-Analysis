@@ -38,11 +38,11 @@ Run from `gc_stream_model` in PowerShell; use fresh output paths. Outputs and
 downloads are under the ignored `outputs/` directory.
 
 ```powershell
-.\.venv\Scripts\python.exe fetch_isochrone.py --age-years 11000000000 --mh -1.4 --source "Pal5 conditional baseline; Balbinot and Gieles 2018 MNRAS 474 2479; scaled-solar abundance assumption" --out outputs/Pal5_science_calibration/isochrone.dat
+.\.venv\Scripts\python.exe src/fetch_isochrone.py --age-years 11000000000 --mh -1.4 --source "Pal5 conditional baseline; Balbinot and Gieles 2018 MNRAS 474 2479; scaled-solar abundance assumption" --out outputs/Pal5_science_calibration/isochrone.dat
 
-.\.venv\Scripts\python.exe selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 5.05 --g-min 12 --g-max 21 --sampling-modulus 10 --download --max-records 150000 --out outputs/Pal5_science_calibration/parent_random10.csv.gz
+.\.venv\Scripts\python.exe src/selection_model.py parent-query --ra 229.02 --dec -0.121 --radius 5.05 --g-min 12 --g-max 21 --sampling-modulus 10 --download --max-records 150000 --out outputs/Pal5_science_calibration/parent_random10.csv.gz
 
-.\.venv\Scripts\python.exe prepare_science_calibration.py --isochrone outputs/Pal5_science_calibration/isochrone.dat --parent outputs/Pal5_science_calibration/parent_random10.csv.gz --selection outputs/Pal5_hybrid_v2/selection --out outputs/Pal5_science_calibration/bundle
+.\.venv\Scripts\python.exe src/prepare_science_calibration.py --isochrone outputs/Pal5_science_calibration/isochrone.dat --parent outputs/Pal5_science_calibration/parent_random10.csv.gz --selection outputs/Pal5_hybrid_v2/selection --out outputs/Pal5_science_calibration/bundle
 
 .\.venv\Scripts\python.exe run_pipeline.py --cluster Pal5 --legacy --mode weighted --reuse-run outputs/Pal5_hybrid_v2/simulation --response-config outputs/Pal5_science_calibration/bundle/tilt_plus0_zp_minus0.017.json --out outputs/Pal5_real_inputs_baseline
 ```
@@ -60,7 +60,7 @@ If cone queries or transfers fail, use the resumable indexed source-ID route;
 each disjoint patch is separately checked for TAP overflow and hashed:
 
 ```powershell
-.\.venv\Scripts\python.exe fetch_parent_tiles.py --ra 229.02 --dec -0.121 --radius 5.05 --sampling-modulus 10 --out outputs/Pal5_science_calibration/parent_tiled.csv.gz
+.\.venv\Scripts\python.exe src/fetch_parent_tiles.py --ra 229.02 --dec -0.121 --radius 5.05 --sampling-modulus 10 --out outputs/Pal5_science_calibration/parent_tiled.csv.gz
 ```
 
 Pass this parent path to `prepare_science_calibration.py`. Successful patch
@@ -117,7 +117,7 @@ living-stellar-mass equivalent, not a full stellar-evolution mass budget at each
 historical escape epoch.
 
 ```powershell
-.\.venv\Scripts\python.exe check_population_cmd.py --population outputs/Pal5_science_calibration/population_0 --selection outputs/Pal5_hybrid_v2/selection --out outputs/Pal5_science_calibration/cmd_check_new
+.\.venv\Scripts\python.exe -m tools.validation.check_population_cmd --population outputs/Pal5_science_calibration/population_0 --selection outputs/Pal5_hybrid_v2/selection --out outputs/Pal5_science_calibration/cmd_check_new
 ```
 
 References:

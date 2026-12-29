@@ -79,8 +79,8 @@ After stopping any earlier writers, restart the same preparation commands in
 the repository's existing environment to reuse compatible completed stages:
 
 ```powershell
-.\.venv\Scripts\python.exe -u prepare_transfer_batch.py --root outputs/other_pc_ten_20261101_v1 --previous-transfer outputs/other_pc_nine_20261101_v1
-.\.venv\Scripts\python.exe -u prepare_transfer_models.py --root outputs/other_pc_ten_20261101_v1
+.\.venv\Scripts\python.exe -u src/prepare_transfer_batch.py --root outputs/other_pc_ten_20261101_v1 --previous-transfer outputs/other_pc_nine_20261101_v1
+.\.venv\Scripts\python.exe -u src/prepare_transfer_models.py --root outputs/other_pc_ten_20261101_v1
 ```
 
 Run the model preparer in a second terminal if preparation should overlap the

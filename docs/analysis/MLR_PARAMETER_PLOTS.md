@@ -19,7 +19,7 @@ columns and uncapped in the plots. Empty best-fit markers flag grid-edge maxima.
 The two-decimal CSV is a display export; it does not establish 0.01 precision.
 
 ```powershell
-.\.venv\Scripts\python.exe plot_mlr_parameters.py --doc "path\to\reference.docx" --out outputs/mlr_parameters --fit-linear
+.\.venv\Scripts\python.exe -m tools.reports.plot_mlr_parameters --doc "path\to\reference.docx" --out outputs/mlr_parameters --fit-linear
 ```
 
 Without `--fit-linear`, the mass panel uses a log display axis. With it, all three

@@ -6,7 +6,7 @@ $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 $env:MKL_NUM_THREADS='1'
 $env:NUMEXPR_NUM_THREADS='1'
-$pal5Arguments=@('-u','production_study.py',
+$pal5Arguments=@('-u','src/production_study.py',
  '--config','outputs/Pal5_joint_validation_v1/inputs/dynamics.json',
  '--selection','outputs/cluster_survey_29_v1/Pal5/selection',
  '--response-configs',

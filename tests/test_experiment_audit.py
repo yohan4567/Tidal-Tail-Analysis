@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from audit_experiment import audit_posterior
+from tools.validation.audit_experiment import audit_posterior
 
 
 class ExperimentAuditTests(unittest.TestCase):

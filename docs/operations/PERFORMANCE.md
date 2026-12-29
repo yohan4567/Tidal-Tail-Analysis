@@ -114,7 +114,7 @@ Sharing across populations requires identical ordered nodes, photometry, mass ba
 positive-weight support, observation settings and calibration inputs. Incompatible
 populations/settings are processed separately with sharing within their quality
 states. Different dynamics/MLR/seeds are never combined. The original reference
-implementation remains available with `response_model.py --backend reference`.
+implementation remains available with `python src/response_model.py --backend reference`.
 
 Validation on Pal 5 real calibration inputs:
 
@@ -152,8 +152,8 @@ against the same output grid.
 
 ## Direct empirical queue (2026-10-31)
 
-`run_remaining_survey.py --prepare-only` prepares cluster-specific inputs without
-executing a legacy tilt grid. `run_direct_empirical.py --cluster NGC5466 --workers 12`
+`python src/run_remaining_survey.py --prepare-only` prepares cluster-specific inputs without
+executing a legacy tilt grid. `python src/run_direct_empirical.py --cluster NGC5466 --workers 12`
 then computes the measured-MF models directly: 16 rates, 20 time windows, three
 dynamics seeds, 16,000 tracers per dynamics realization, five population nodes
 and three separate escape-transfer offsets. These numerical settings are unchanged.
@@ -165,7 +165,7 @@ post-processing. It does not claim a measured end-to-end speedup or new physical
 validation. Twelve independent subprocesses handle templates/dynamics; background
 quadrature remains serial. BLAS/OpenMP threads are limited to one per subprocess.
 
-`run_deadline_queue.py --workers 12 --memory-budget-gib 24` executes one cluster at
+`python src/run_deadline_queue.py --workers 12 --memory-budget-gib 24` executes one cluster at
 a time, prioritizing interrupted work and then prepared inputs. Existing completed
 posteriors are skipped; Pal5's cancelled rerun remains preserved. Previously failed
 clusters are skipped unless `--retry-failed` is explicitly supplied after correction.

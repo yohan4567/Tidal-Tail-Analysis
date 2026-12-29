@@ -128,7 +128,7 @@ class ProgressTests(unittest.TestCase):
         with self.assertRaises(ValueError):selected_clusters(available,{'excluded_clusters':['unknown']})
 
     def test_repair_status_is_shown_separately_from_original_pass(self):
-        from refresh_cluster_progress import refresh
+        from tools.reports.refresh_cluster_progress import refresh
         with tempfile.TemporaryDirectory() as d:
             base=Path(d);root=base/'original';root.mkdir();repair=base/'input_repairs_test';repair.mkdir()
             (repair/'repair_manifest.json').write_text(json.dumps(dict(source=str(root))))

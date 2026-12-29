@@ -11,7 +11,7 @@ Use an independently supported cluster age and assess its uncertainty and enviro
 The example age is the existing conditional Pal5 population assumption, not a new age measurement.
 
 ```powershell
-.\.venv\Scripts\python.exe run_joint_study.py --config outputs/evolving_mass_smoke_config.json --response-configs outputs/Pal5_science_calibration/bundle/tilt_minus1_zp_minus0.017.json outputs/Pal5_science_calibration/bundle/tilt_plus0_zp_minus0.017.json outputs/Pal5_science_calibration/bundle/tilt_plus1_zp_minus0.017.json --selection outputs/Pal5_real_inputs_baseline/selection --out outputs/Pal5_joint_constant_v1 --rates 4 9 25 --times-myr 500 1000 2000 --interval-myr 1 --seeds 42 84 --cluster-age-myr 11000 --workers 2
+.\.venv\Scripts\python.exe src/run_joint_study.py --config outputs/evolving_mass_smoke_config.json --response-configs outputs/Pal5_science_calibration/bundle/tilt_minus1_zp_minus0.017.json outputs/Pal5_science_calibration/bundle/tilt_plus0_zp_minus0.017.json outputs/Pal5_science_calibration/bundle/tilt_plus1_zp_minus0.017.json --selection outputs/Pal5_real_inputs_baseline/selection --out outputs/Pal5_joint_constant_v1 --rates 4 9 25 --times-myr 500 1000 2000 --interval-myr 1 --seeds 42 84 --cluster-age-myr 11000 --workers 2
 ```
 
 This is a computational experiment with conditional mass conversion and radius assumptions.
@@ -60,7 +60,7 @@ automatically choosing or truncating the T grid.
 
 ## Scores and template noise
 
-`joint_grid.py --templates ... --out ...` profiles background only at unit signal amplitude.
+`python src/joint_grid.py --templates ... --out ...` profiles background only at unit signal amplitude.
 It writes the sampled T/rate grid, rate/time profiles, background-only score and an image.
 Population scenarios are profiled as a discrete declared set. The data, background, mass basis,
 model version and dynamics family must agree. There is no interpolated optimum or calibrated CI.
@@ -85,7 +85,7 @@ particles. Results always remain conditional; no automated promotion to reportin
 
 ## Injection recovery
 
-`joint_recovery.py --templates ... --manifest injections.json --out ... --trials 100` accepts a manifest:
+`python src/joint_recovery.py --templates ... --manifest injections.json --out ... --trials 100` accepts a manifest:
 
 ```json
 {

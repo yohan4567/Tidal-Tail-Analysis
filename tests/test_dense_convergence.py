@@ -4,12 +4,12 @@ import tempfile
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from dense_convergence import thinning_multipliers,tv
+from tools.validation.dense_convergence import thinning_multipliers,tv
 
 
 class DenseTests(unittest.TestCase):
     def test_full_analysis_builds_all_density_levels_before_comparison(self):
-        from dense_convergence import analyse
+        from tools.validation.dense_convergence import analyse
         from response_windows import rebin
         from provenance import sha256_file
         with tempfile.TemporaryDirectory() as tmp:

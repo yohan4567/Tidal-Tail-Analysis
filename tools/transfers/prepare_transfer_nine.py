@@ -51,9 +51,9 @@ def run(root):
         try:
             update(cid,'preparing_observed_selection')
             if not (dest/'REPORT.md').exists():
-                execute(HERE/'run_pipeline.py',['--cluster',cid,'--legacy','--study',study,'--out',dest],root/(cid+'_selection.log'))
+                execute(HERE/'src/run_pipeline.py',['--cluster',cid,'--legacy','--study',study,'--out',dest],root/(cid+'_selection.log'))
             config=dest/'adopted_dynamics.json'
-            if not config.exists():execute(HERE/'make_config.py',[cid,'--catalog',catalog/'master_clusters.csv','--out',config],root/(cid+'_config.log'))
+            if not config.exists():execute(HERE/'src/make_config.py',[cid,'--catalog',catalog/'master_clusters.csv','--out',config],root/(cid+'_config.log'))
             selection=read(dest/'selection/selection.json')
             update(cid,'observations_ready_model_review_pending' if cid in HOLDS else 'observations_ready_calibration_pending',
                 observation_ready=True,selected_fit_stars=selection['n_fit_stars'],selection=str(dest/'selection'),

@@ -12,7 +12,7 @@ from response_model import ErrorLibrary, astrometric_covariance, expected_templa
 from selection_bridge import DEFAULT_STUDY, load_study
 from selection_model import Completeness, QualityMap, calibrate_quality, tcg_probability, parent_query, assert_tap_complete
 from fit_rate import analyse, analyse_ensemble, ensemble_objective
-from compare_models import compare
+from tools.validation.compare_models import compare
 
 
 def parent(n=60):

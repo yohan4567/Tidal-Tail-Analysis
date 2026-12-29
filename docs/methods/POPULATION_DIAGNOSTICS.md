@@ -44,12 +44,12 @@ or an automatic goodness-of-fit test. No p-value or confidence boundary is drawn
 Run on completed data:
 
 ```powershell
-python population_diagnostics.py --grid PATH_TO_GRID --selection PATH_TO_SELECTION
+python src/population_diagnostics.py --grid PATH_TO_GRID --selection PATH_TO_SELECTION
 ```
 
 Future production runs invoke this after scoring. A separate completion watcher
 can process already running batches without changing their source-frozen scientific
-code: `python population_diagnostics.py --survey-root outputs/cluster_survey_29_v1`.
+code: `python src/population_diagnostics.py --survey-root outputs/cluster_survey_29_v1`.
 It waits for the production assessment and checks every 30 seconds by default.
 The output directory is reserved atomically to avoid two diagnostic writers; a
 summary completion marker is written last. Incomplete directories/errors require
