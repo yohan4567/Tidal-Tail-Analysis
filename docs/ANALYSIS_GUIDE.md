@@ -4,6 +4,88 @@
 
 Run these examples from the repository root. Examples under `outputs/` refer to locally prepared files. For a fresh analysis, follow the [new cluster guide](FRESH_GC_RUN.md).
 
+## Cluster-specific escape mass functions
+
+Fresh priority jobs and portable `model_comparison` runs use
+[the 16-cluster registry](../configs/mlr_delta_v1.json) automatically.
+Use `--delta-mode cluster` to require a registered cluster and a new or
+compatible output. Use `--delta-mode legacy` for the earlier three offsets.
+Auto mode retains those offsets for other clusters and existing legacy
+outputs. A changed plan requires a fresh output directory. The archived
+posterior workflow and explicit `--cmc-settings` runs keep their own policies.
+Re-export older bundles or regenerate frozen jobs before using paired radii.
+
+Each scenario shifts the measured global slope by a fixed delta before
+generating five Gaussian quadrature nodes. Each node is normalized to
+one solar mass of represented living stars. Solutions have separate
+likelihood surfaces. No scenario probabilities or R/T priors are assigned.
+
+- All 16 have a zero-shift control. For 14 clusters the CMC center is the
+  median of one selected snapshot per model, with binaries counted by
+  component. Nine have one model. With multiple models, each distinct
+  shift is also evaluated once. M92's median coincides with CMC 51.
+- M4 has two additional Table B1 runs with its own control and matching
+  transfer over 0.14–0.80 solar masses. Its catalog fit covers 0.44–0.80.
+- Pal 5 uses [Gieles wBH-1](https://doi.org/10.5281/zenodo.4739181) as the
+  primary reference and [Webb](https://doi.org/10.5281/zenodo.7273032) for
+  sensitivity. Their tail slopes are proxies for the escape population. NGC 2298 tests one
+  age-incompatible CMC 74 snapshot for sensitivity only.
+
+Inspect `delta_plan.json` and `offset_*/comparison/comparison.json`.
+The 49 fixed-radius scenarios include 245 population nodes. The reported slope sigma
+describes measured global MF uncertainty only. A single donor does not
+establish transfer uncertainty. All results are conditional, including
+extrapolation beyond the measured stellar mass range. Differences between
+separately zeroed q surfaces cannot rank the scenarios.
+
+### Pal 5 reporting convention
+
+| Role | Output directory | Delta | Central escape slope |
+| --- | --- | ---: | ---: |
+| Primary reference (Gieles) | `offset_gieles` | −0.54623 | −1.38623 |
+| Sensitivity (Webb) | `offset_webb` | −1.14830 | −1.98830 |
+| Zero-shift control | `offset_0` | 0 | −0.84000 |
+
+Both proxies use simulated main-sequence stars of 0.29–0.81 solar masses
+and a 3D tail distance of 0.3 to less than 4 kpc. The Gieles snapshot is
+closer to the adopted present-day mass and half-mass radius. This choice
+precedes fitting and does not assign a probability to either model.
+The zero-shift control runs first for trajectory reuse. Read
+`scenario_reports.primary_reference.report` in the completed `run_status.json`
+relative to the run directory. Report the Webb result separately.
+The two snapshots represent different clusters at 11.5 and 12 Gyr.
+They cannot constrain a common radius history over the last 2 Gyr.
+The fixed radius is an assumption. The cluster mass still evolves.
+
+### Paired radius histories
+
+Fresh runs default to `--radius-mode auto`. In addition to all fixed-radius
+controls, this evaluates 26 evolving-radius scenarios (75 total, 375 population
+nodes). Use `--radius-mode fixed` for the original fixed controls alone.
+`--radius-mode paired` requires at least one donor with a radius history.
+Use a fresh output directory when changing the policy or the code version.
+
+The [radius registry](../configs/mlr_radius_v1.json) stores 22 distinct model
+epochs shared by several targets. To reproduce it with the local CMC histories
+and the original candidate table, run `python src/build_radius_registry.py`.
+Each fit uses the last uninterrupted history segment. Regress log(rh/rh_end)
+on log(M/M_end) through the origin at 101 equally spaced times in the preceding
+2 Gyr. Each target retains its own present mass and 3D half-mass radius.
+At lookback t, rh(t) = rh(0) [M(t)/M(0)]^eta. The Plummer scale follows
+the same factor during particle integration. The Chen launch law is unchanged.
+
+Each variable case uses delta from the same model and snapshot. Even-sample
+medians without a matching donor remain fixed. Compare each case with its
+`fixed_control` using the same delta. M4 uses the same radius fit for two MF
+intervals. NGC 2298 remains exploratory. Pal 5 has only single-epoch proxies,
+so auto mode retains fixed radii for its three scenarios. A fixed control does
+not constitute a measured eta. Each eligible comparison is conditional.
+
+Review `grid/applicability.json` for `radius_extrapolated_times_myr` at each
+rate. These windows exceed the calibration duration or sampled mass range.
+Flags leave the R/T search unchanged. An accurate fit to a narrow mass span
+does not establish the accuracy of an extrapolation.
+
 ## Adaptive escape-rate search
 
 New runs of `run_priority_model.py` and the `model_comparison` mode of
@@ -19,7 +101,7 @@ python portable_cluster.py status --out outputs/NGC6304_adaptive
 
 - Initial rates in solar masses per Myr are 0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20 and 30.
   The zero row uses one background integral per offset and repeats it over T for plotting.
-  If zero wins, T is undefined. The three offsets share positive-rate dynamics.
+  If zero wins, T is undefined. Only identical dynamics can share trajectories.
 - Each round bisects intervals around sampled local minima with profile q <= 1
   and around crossings of q = 1. The upper end expands through 50, 80, 120
   and 200 if its profile q <= 1. All offsets use the union of the requested nodes.

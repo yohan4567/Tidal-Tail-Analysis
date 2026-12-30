@@ -47,6 +47,7 @@ def compare(grid,out,prior_path,beta_upper=5.,selection=None,tilt=0.):
     report=dict(plan=plan,best_sampled_node=f.loc[f.q.idxmin()].to_dict(),grid_points=len(f),
         target_parameter_posterior_computed=False,confidence_intervals_calibrated=False,physical_rate_measurement_validated=False,
         interpretation='Relative likelihood after background and measured-MF uncertainty integration; no prior or posterior over R/T. Delta scenarios remain separate.')
+    if 'delta_scenario' in prior:report['delta_scenario']=prior['delta_scenario']
     (out/'comparison.json').write_text(json.dumps(report,indent=2))
     os.environ.setdefault('MPLCONFIGDIR',str(out/'mplcache'))
     import matplotlib;matplotlib.use('Agg')
@@ -57,5 +58,8 @@ def compare(grid,out,prior_path,beta_upper=5.,selection=None,tilt=0.):
     ax[0].set(xlabel='Lookback time (Gyr)',ylabel='Escape rate (solar masses/Myr)',title='Background and MF integrated')
     ax[1].plot(rp.rate_msun_myr,rp.q);ax[1].set(xlabel='Escape rate',ylabel='q',title='Profile over time')
     ax[2].plot(tp.duration_myr/1000,tp.q);ax[2].set(xlabel='Lookback time (Gyr)',ylabel='q',title='Profile over escape rate')
+    if prior.get('delta_scenario',{}).get('cluster')=='Pal5':
+        from mlr_delta import plot_label
+        fig.suptitle(plot_label(prior['delta_scenario']))
     fig.savefig(out/'likelihood_grid.png',dpi=160);plt.close(fig)
     return report

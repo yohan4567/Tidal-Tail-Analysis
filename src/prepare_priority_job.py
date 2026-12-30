@@ -31,6 +31,10 @@ def prepare(cluster,out):
     else:base_code=Path(base['snapshot'])
     code=out/'code';shutil.copytree(base_code,code,ignore=shutil.ignore_patterns('__pycache__','outputs'))
     # Explicit loader and hashes for conditional spatial pooling in this snapshot.
+    for filename in ('mlr_delta.py','empirical_population.py','population_quadrature_repair.py'):
+        shutil.copy2(SOURCE/filename,code/filename)
+    shutil.copy2(HERE/'configs/mlr_delta_v1.json',code/'configs/mlr_delta_v1.json')
+    shutil.copy2(HERE/'configs/mlr_radius_v1.json',code/'configs/mlr_radius_v1.json')
     p=code/'selection_model.py';text=p.read_text(encoding='utf-8');needle='        return cls(arrays,meta,draw_seed)'
     assert text.count(needle)==1
     text=text.replace(needle,"        if meta.get('quality_pooling'):\n            from quality_repair import SpatialPooledQualityMap\n            return SpatialPooledQualityMap(arrays,meta,draw_seed)\n"+needle)

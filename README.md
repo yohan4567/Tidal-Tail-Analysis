@@ -26,6 +26,7 @@ On Linux or macOS, use `.venv/bin/python`. The demo saves a new JSON file. Choos
 | Prepare Gaia observations for a new cluster | [New cluster guide](docs/FRESH_GC_RUN.md) |
 | Run a prepared analysis on another PC | [Transfer and verification](docs/operations/NGC362_GIT_CLONE.md) |
 | Compare escape rates and lookback times | [Adaptive search](docs/ANALYSIS_GUIDE.md#adaptive-escape-rate-search) |
+| Interpret Pal 5 and other cluster-specific scenarios | [Pal 5 reference and sensitivity runs](docs/ANALYSIS_GUIDE.md#pal-5-reporting-convention) · [Paired radius histories](docs/ANALYSIS_GUIDE.md#paired-radius-histories) |
 | Calibrate the mass function and radius evolution | [CMC model matching](docs/methods/CMC_CALIBRATION.md) |
 | Test how CMC escape slopes transfer across models | [16-cluster diagnostics](docs/methods/CMC_TRANSFER_16.md) |
 | Assess the results | [Validation](docs/validation/VALIDATION.md) · [Reporting limits](docs/methods/ABSOLUTE_RATE_REQUIREMENTS_ZH.md) |

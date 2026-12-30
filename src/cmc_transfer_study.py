@@ -26,16 +26,39 @@ AGES = {"NGC288": (11.5, .38), "NGC3201": (11.5, .38), "NGC5466": (12.5, .25),
         "NGC6171": (12, .75), "NGC6304": (11.25, .38), "NGC6341": (12.75, .25),
         "NGC6366": (11, .5), "NGC6397": (13, .25), "NGC7078": (12.75, .25),
         "NGC7099": (13., .25)}
-# Baumgardt et al. arXiv:2303.01636 Table B1. Only intervals straddling 0.4
-# with published slopes on both sides. For M4 use the separate paper row below.
-BROKEN = {"NGC288": (-.51, -.98), "NGC7099": (-.73, -1.12), "Pal5": (-.39, -.96),
-          "NGC2298": (.31, -.07), "NGC6397": (-.43, -.92), "NGC3201": (-.86, -1.51),
-          "NGC5904": (-.50, -1.22), "NGC5466": (-.76, -.97), "NGC6144": (.24, .07),
-          "NGC6093": (-.04, -.46), "NGC6171": (-.54, -.11), "NGC7078": (-.57, -1.36),
-          "NGC6366": (-.41, -.45), "NGC6341": (-.41, -1.35), "NGC6121": (-.49, -.73)}
+# Baumgardt et al. (2023), Table B1. These are MF values only, not new age inputs.
+TABLE_B1 = ROOT / "configs/cmc_mf_table_b1.csv"
+MF_FIELDS = ("lo", "hi", "alpha_obs", "alpha_err")
+
+
+def paper_rows():
+    table = pd.read_csv(TABLE_B1).set_index("cluster", verify_integrity=True)
+    if set(table.index) != set(SAMPLE):
+        raise ValueError("Incomplete Table B1 sample")
+    for name, row in table.iterrows():
+        if (not np.isfinite(row[list(MF_FIELDS)]).all() or not 0 < row.lo < row.hi
+                or row.alpha_err <= 0 or not np.isfinite(row.alpha_med)
+                or (row.lo < .4) != np.isfinite(row.alpha_low)):
+            raise ValueError(f"{name}: inconsistent Table B1 mass function")
+    return table.to_dict("index")
+
+
+def mf_versions(info, paper):
+    """Keep the published mass limits, total slope and uncertainty together."""
+    changes = [key for key in MF_FIELDS if info[key] != paper[key]]
+    base = dict(info, mf_differences=",".join(changes), mf_source="parameter.html")
+    alternate = dict(base, **{k: paper[k] for k in MF_FIELDS}, mf_source="Table B1",
+                     version="B1_M4_sensitivity" if info["cluster"] == "NGC6121" else "B1_sensitivity")
+    if paper["lo"] < .4 < paper["hi"]:
+        broken = dict(alpha_low=paper["alpha_low"], alpha_med=paper["alpha_med"])
+        alternate.update(broken)
+        if not changes:
+            base.update(broken)
+    return base, alternate
 
 
 def target_rows(survey, master, iso, responses=None):
+    paper = paper_rows()
     survey_rows = pd.read_csv(survey/"CMC_29.csv").set_index("cluster", verify_integrity=True)
     reg = {i["cluster"]: i for i in read_json(REGISTRY)["clusters"]}
     obs = pd.read_csv(master).set_index("id", verify_integrity=True)
@@ -44,7 +67,8 @@ def target_rows(survey, master, iso, responses=None):
         row = survey_rows.loc[name]
         ref = reg[name]["global_mf"]
         constraint = measured_constraint(html, name)
-        for field in ("source_sha256", "slope_mean", "slope_sigma", "measured_mass_range_msun"):
+        for field in ("source_sha256", "slope_mean", "slope_sigma", "measured_mass_range_msun",
+                      "convention", "indirect_estimate"):
             if ref[field] != constraint[field]:
                 raise ValueError(f"{name}: registry and observed MF differ: {field}")
         if not np.allclose([row.alpha_gc, row.alpha_err, row.m_min, row.m_max, row.age_Gyr],
@@ -86,9 +110,10 @@ def target_rows(survey, master, iso, responses=None):
                     raise ValueError(f"{name}: disjoint MS, supply a response curve")
                 info["g20_cut"] = float(ms.index[0] if j == 0 else
                     np.interp(20., apparent.values[j-1:j+1][::-1], ms.index[j-1:j+1][::-1]))
-        yield info, curve
+        base, alt = mf_versions(info, paper[name])
+        yield base, curve
         if name == "NGC6121":
-            yield dict(info, version="B1_M4_sensitivity", lo=.14, hi=.80, alpha_obs=-.34), curve
+            yield alt, curve
 
 
 def domain(target, curve):
@@ -239,8 +264,9 @@ def analyze(target, curve, samples):
             item = dict(ctx, method=method, diagnostic=key, delta=delta, alpha_esc=a)
             for name, dx in (("minus_sigma", -1), ("reference", 0), ("plus_sigma", 1)):
                 item[name] = k_prediction(key, cut, a+dx*target["alpha_err"], lo, hi, target, curve)
-            if key != "response" and target["cluster"] in BROKEN and lo < .4 < hi:
-                left, right = BROKEN[target["cluster"]]
+            if key != "response" and "alpha_low" in target and lo < .4 < hi:
+                left, right = target["alpha_low"], target["alpha_med"]
+                item["broken_source"] = "Table B1"
                 def broken(x):
                     return broken_k(left+delta, right+delta, lo, hi, x)
                 item["broken_reference"] = broken(cut)-(broken(target["ms_end"]) if key == "g20" else 0)
@@ -268,6 +294,12 @@ def summarize(cv):
 
 def run(a):
     targets = list(target_rows(a.survey, a.master, a.iso, a.responses))
+    comparisons = []
+    if a.binary_index:
+        from cmc_mf_audit import paired_rows, summarize_pairs
+        paper = paper_rows()
+        versions = {t["cluster"]: mf_versions(t, paper[t["cluster"]])
+                    for t, _ in targets if t["version"] == "registry"}
     specs = pd.read_csv(a.survey/"Kremer_A1.csv").set_index("model_id", verify_integrity=True)
     files = {int(p.stem.split("_")[1]): p for p in a.cache.glob("model_*.npz")}
     pins = {int(p.stem.split("_")[1]): read_json(p)
@@ -278,6 +310,8 @@ def run(a):
     samples, rejected, cache_parsers = [], [], {}
     for model, path in sorted(files.items()):
         good, bad, cache_parsers[model] = evaluate_model(path, model, specs.loc[model], targets, pins[model])
+        if a.binary_index:
+            comparisons.extend(paired_rows(path, a.binary_index/path.name, good, versions))
         samples.extend(good)
         rejected.extend(bad)
         print(f"CMC {model}: {len(good)} usable, {len(bad)} rejected", flush=True)
@@ -297,11 +331,20 @@ def run(a):
                        ("M4_versions", [r for r in results if r["cluster"] == "NGC6121"]),
                        ("sensitivity", sensitivity), ("folds", scores), ("validation", summary)]:
         pd.DataFrame(data).to_csv(a.out/f"{name}.csv", index=False, encoding="utf-8-sig")
-    inputs = [Path(__file__), SOURCE/"cmc_transfer.py", REGISTRY,
+    inputs = [Path(__file__), SOURCE/"cmc_transfer.py", REGISTRY, TABLE_B1,
               a.master, a.survey/"parameter.html", a.survey/"Kremer_A1.csv", a.survey/"CMC_29.csv"]
+    if a.binary_index:
+        audit, pairs = summarize_pairs(comparisons, versions)
+        audit.to_csv(a.out/"mf_summary.csv", index=False, encoding="utf-8-sig")
+        pairs.to_csv(a.out/"mf_pairs.csv", index=False, encoding="utf-8-sig")
+        inputs.extend([SOURCE/"cmc_binary_index.py", SOURCE/"cmc_mf_audit.py"])
+        inputs.extend(a.binary_index/p.name for p in files.values())
     if set(cache_parsers.values()) != {parser_id()}:
         inputs.append(ROOT/"configs/cmc_cache_compatibility.json")
     report = dict(sample=SAMPLE, independent_models=len(files), window_myr=WINDOW,
+                  mf_method="unbinned_truncated_dNdm_MS_0_1_inclusive",
+                  binary_policy="components", paired_mf_audit=bool(a.binary_index),
+                  observed_binary_equivalence_verified=False,
                   hashes={str(p): sha256_file(p) for p in inputs}, parser=parser_id(),
                   cache_parsers=cache_parsers,
                   archives={k: v["sha256"] for k, v in pins.items()},
@@ -315,6 +358,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--survey", type=Path, default=ROOT/"outputs/cmc_survey")
     p.add_argument("--cache", type=Path, required=True)
+    p.add_argument("--binary-index", type=Path, help="Add paired catalogue/Table B1 and singles checks")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--iso", type=Path, required=True, help="Folder of per-cluster PARSEC .dat/.json")
     p.add_argument("--responses", type=Path, help="Optional per-cluster MS detection probability CSVs")

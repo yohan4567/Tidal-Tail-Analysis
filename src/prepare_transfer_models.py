@@ -53,7 +53,10 @@ def run(root,retry_failed=False,ready_index=None):
         for file,sha in original['frozen_sha256'].items():
             if sha256_file(file)!=sha:raise ValueError('Frozen source changed')
         shutil.copytree(original['snapshot'],code,ignore=shutil.ignore_patterns('__pycache__','outputs'))
-        for name in ('project_paths.py','bright_calibration.py','likelihood_comparison.py','quality_repair.py'):shutil.copy2(SOURCE/name,code/name)
+        for name in ('project_paths.py','bright_calibration.py','likelihood_comparison.py','quality_repair.py',
+                     'empirical_population.py','population_quadrature_repair.py','mlr_delta.py'):shutil.copy2(SOURCE/name,code/name)
+        shutil.copy2(HERE/'configs/mlr_delta_v1.json',code/'configs/mlr_delta_v1.json')
+        shutil.copy2(HERE/'configs/mlr_radius_v1.json',code/'configs/mlr_radius_v1.json')
         p=code/'prepare_science_calibration.py';text=p.read_text(encoding='utf-8').replace('allsky_uniq_10.fits','allsky_M10_hpx7.hdf5').replace("mode='multi'","mode='hpx7'").replace('Official GaiaUnlimited TCG multi-resolution map','Official GaiaUnlimited TCG fixed-resolution HEALPix order-7 map');p.write_text(text,encoding='utf-8')
         p=code/'selection_model.py';text=p.read_text(encoding='utf-8');needle='        return cls(arrays,meta,draw_seed)'
         text=text.replace(needle,"        if meta.get('quality_pooling'):\n            from quality_repair import SpatialPooledQualityMap\n            return SpatialPooledQualityMap(arrays,meta,draw_seed)\n"+needle);p.write_text(text,encoding='utf-8')

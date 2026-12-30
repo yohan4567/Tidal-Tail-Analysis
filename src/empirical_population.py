@@ -64,10 +64,8 @@ def measured_population(isochrone,slope,*,age,mh,source):
     if derivative<=0:raise ValueError('Invalid turnoff main-sequence mapping')
     high=m>xp[-1];proxy[high]=yp[-1]+derivative*(m[high]-xp[-1])
     if np.any(m<xp[0]-1e-7) or (np.diff(proxy)<0).any():raise ValueError('Unsupported pre-MS nodes or nonmonotone proxy')
-    exponent=slope+1.;ratio=np.log(proxy[1:]/proxy[:-1])
-    delta=ratio if abs(exponent)<1e-10 else proxy[:-1]**exponent*np.expm1(exponent*ratio)/exponent
-    weights=.5*(np.r_[0.,delta]+np.r_[delta,0.])
-    if (weights<0).any() or not weights.sum()>0:raise ValueError('Invalid MF quadrature')
+    from population_quadrature_repair import mass_quadrature
+    weights,quadrature=mass_quadrature(proxy,slope,t.number_per_msun.to_numpy())
     t['number_per_msun']=weights/np.sum(weights*t.current_mass_msun.to_numpy())
     if (t.number_per_msun<=0).any():raise ValueError('Nonpositive node support; cannot silently prune response nodes')
     meta=dict(base.metadata,weight_mode='empirical_present_day_ms_power_law_v1',escape_mass_tilt=None,
@@ -82,13 +80,25 @@ def measured_population(isochrone,slope,*,age,mh,source):
             'MS current/initial map is linearly extrapolated over narrow evolved progenitor interval; no independent evolved-phase IMF fit.',
             'Escape MF equality/offset relative to global GC MF is a scenario assumption, not an observation.',
             'Isochrone lower mass limit is retained explicitly; no invented photometry below model support.'])
+    if quadrature['tied_nodes']:
+        meta.update(weight_mode='empirical_present_day_ms_power_law_v2',mass_quadrature=quadrature)
     return Population(t,meta)
 
 
-def prepare(cluster,isochrone,reference_config,html,out,*,offset=0.,order=5):
-    out=Path(out);out.mkdir(parents=True,exist_ok=False)
+def prepare(cluster,isochrone,reference_config,html,out,*,offset=0.,order=5,transfer=None):
     constraint=measured_constraint(html,cluster);imeta=json.loads(Path(isochrone).with_suffix('.json').read_text())
+    if transfer is not None:
+        if transfer['cluster']!=cluster or transfer['delta']!=offset:
+            raise ValueError('Delta scenario does not match requested cluster or offset')
+        if transfer['mf_source']=='Table B1':
+            constraint.update(source=constraint['paper']+' Table B1',source_sha256=transfer['table_b1_sha256'],
+                              slope_mean=transfer['alpha_gc'],slope_sigma=transfer['sigma_gc'],
+                              measured_mass_range_msun=transfer['mass_range_msun'])
+        if [constraint['slope_mean'],constraint['slope_sigma'],constraint['measured_mass_range_msun']] != [
+                transfer['alpha_gc'],transfer['sigma_gc'],transfer['mass_range_msun']]:
+            raise ValueError('Global MF differs from delta calibration')
     if imeta['sha256']!=sha256_file(isochrone):raise ValueError('Isochrone checksum changed')
+    out=Path(out);out.mkdir(parents=True,exist_ok=False)
     mean=constraint['slope_mean']+offset;nodes,weights=normal_nodes(mean,constraint['slope_sigma'],order)
     cfg=Path(reference_config).resolve();spec=json.loads(cfg.read_text());root=cfg.parent
     for k in ('quality','cache_dir','rate_history'):
@@ -101,15 +111,20 @@ def prepare(cluster,isochrone,reference_config,html,out,*,offset=0.,order=5):
         source=f"{cluster}: measured global MF {constraint['slope_mean']} +/- {constraint['slope_sigma']}; escape slope offset {offset}; {constraint['paper']}; conditional extrapolation"
         pop=measured_population(isochrone,slope,age=imeta['age_years'],mh=imeta['metallicity_mh'],source=source)
         pop.metadata.update(global_mf_constraint=constraint,escape_slope_offset=offset,quadrature_prior_weight=float(weight))
+        if transfer is not None:pop.metadata['delta_scenario']=transfer
         pop.save(out/f'population_{i}')
         scenario=dict(empirical_mf_slope=float(slope),escape_slope_offset=float(offset),parallax_zero_point_mas=spec['parallax_zero_point_mas'])
         s=dict(spec,population=str((out/f'population_{i}').resolve()),scenario=scenario,
             source_description=source+'; original cluster-specific quality/error/completeness calibration retained')
         s.pop('lookback_window_myr',None)
+        if transfer is not None and transfer.get('cmc_pair'):
+            s['cmc_pair']=transfer['cmc_pair']
         path=out/f'response_{i}.json';path.write_text(json.dumps(s,indent=2),encoding='utf-8');configs.append(str(path.resolve()))
         priors[json.dumps(scenario,sort_keys=True)]=float(weight)
     report=dict(cluster=cluster,constraint=constraint,escape_slope_offset=offset,quadrature_order=order,
         scenario_weights=priors,response_configs=configs,source_sha256=sha256_file(Path(__file__)),
         reference_config_sha256=sha256_file(reference_config),isochrone_sha256=sha256_file(isochrone),
         interpretation='Gaussian quadrature of measured global-MF uncertainty; offset is a separate uncalibrated transfer scenario, not averaged with equal probabilities.')
+    if transfer is not None:report['delta_scenario']=transfer
+    if transfer is not None and transfer.get('cmc_pair'):report['cmc_pair']=transfer['cmc_pair']
     (out/'population_prior.json').write_text(json.dumps(report,indent=2),encoding='utf-8');return report

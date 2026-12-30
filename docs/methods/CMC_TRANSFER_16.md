@@ -11,6 +11,7 @@ The tests use a small synthetic archive and do not download any data.
 
 ~~~powershell
 python src/cmc_snapshot_cache.py --help
+python src/cmc_binary_index.py --help
 python src/cmc_transfer_study.py --help
 python -m unittest tests.test_cmc_calibration tests.test_cmc_transfer
 ~~~
@@ -43,10 +44,57 @@ Both commands accept `--survey PATH`. The study uses `catalogs/master_clusters.c
 under the external study selected by `GC_TIDAL_STUDY` or the default sibling
 project. Pass `--master PATH` to specify the CSV directly. The frozen registry and HTML
 must agree on source digest, slope, error and measured mass interval.
-The second M4 case is an independent sensitivity run using the published
+The second M4 case uses the same simulations with the published
 0.14–0.80 interval and slope (Table B1). It is excluded from the primary scores.
 The 16 targets exclude NGC 362. CMC archives are generic simulations. Their
 availability does not add observed targets.
+
+## Paired mass-function check
+
+Run these commands after building the main snapshot cache. The first command
+reads the pinned archives again because the existing cache stores component
+masses without binary flags. It writes a separate reusable binary index.
+
+~~~powershell
+python src/cmc_binary_index.py --cache outputs/cmc16_v1/cache --out outputs/cmc_mf_v2/binary --workers 4
+python src/cmc_transfer_study.py --cache outputs/cmc16_v1/cache --binary-index outputs/cmc_mf_v2/binary --iso outputs/cmc16_v1/iso --out outputs/cmc_mf_v2/paired
+~~~
+
+Use a new output folder for each study. Require a successful exit and
+`status.json` with `paired_mf_audit=true` and `status=diagnostics_complete`.
+
+* The primary reference is the [frozen catalogue](https://people.smp.uq.edu.au/HolgerBaumgardt/globular/parameter.html).
+  The [comparison data](../../configs/cmc_mf_table_b1.csv) transcribe the mass
+  limits, single slope and its uncertainty, and the two slope estimates
+  from [Baumgardt et al. (2023), Table B1](https://arxiv.org/pdf/2303.01636#page=17).
+  Only the mass-function inputs change. The cluster age, model, snapshot and
+  escape window stay fixed. Broken-law checks use Table B1 slopes only when
+  the single-slope reference and both mass limits and error agree with that table.
+* Use current stellar masses in solar masses and main-sequence types 0 and 1.
+  Fit a truncated power law dN/dm proportional to m^alpha by unbinned maximum
+  likelihood over the same closed interval for the endpoint and escaping stars.
+  Count events in (epoch - 2000 Myr, epoch]. Require at least 50 stars per fit.
+  Delta is alpha_esc minus alpha_gc. The exposure exponent gamma has its own
+  time sampling requirements. Those gates are unchanged.
+* Count each MS component separately in the baseline. The singles diagnostic
+  excludes both members of a binary at the snapshot or escape event respectively.
+  Preserve repeated masses and identical escape records. The two choices test
+  dependence on multiplicity. Neither reconstructs unresolved HST photometry.
+  [Sections 3 and 4 of the paper](https://arxiv.org/pdf/2303.01636#page=3)
+  describe photometric selection, radial fits and model-based global inference.
+  The input global slopes remain published estimates. A complete comparison
+  would require the corresponding field selection, completeness and photometry.
+* `mf_pairs.csv` holds four paired measurements per accepted age epoch. Identical
+  reference values produce duplicate controls. The flag `hi_above_iso_ms`
+  compares the published upper limit with the target PARSEC main sequence.
+  It never truncates the comparison or changes the published slope.
+* `mf_summary.csv` uses age and structure only to select one snapshot per
+  qualifying model, minimizing the existing distance with earlier age as the
+  tie-break. All versions use that snapshot. Empty cells indicate missing
+  matches or rejected fits. The median is descriptive, and max_abs_shift is the
+  largest absolute paired change in delta. Bracket refers to the range of model
+  global slopes around the observed point estimate, without error inflation.
+  Shared models and repeated epochs are correlated. No row authorizes an MLR.
 
 ## Cache checks
 

@@ -173,9 +173,14 @@ def publish(folder, batches, nodes, f, prior, plan, history, pending):
     axes[1].set(xlabel='Escape rate (solar masses/Myr)',ylabel='q',title='Profile over time')
     axes[2].plot(np.array(times)/1000,tp.q,'.-')
     axes[2].set(xlabel='Lookback time (Gyr)',ylabel='q',title='Profile over rate')
+    scenario=json.loads(read(prior)).get('delta_scenario')
+    if scenario and scenario.get('cluster')=='Pal5':
+        from mlr_delta import plot_label
+        fig.suptitle(plot_label(scenario))
     fig.savefig(out/'likelihood_grid.png',dpi=160)
     plt.close(fig)
     save(out/'comparison.json',dict(plan=comparison,best_sampled_node=best,grid_points=len(f),
+        delta_scenario=scenario,
         target_parameter_posterior_computed=False,confidence_intervals_calibrated=False,
         physical_rate_measurement_validated=False,interpretation='Conditional sampled minimum. q<=1 is diagnostic only.'))
 
@@ -183,7 +188,7 @@ def publish(folder, batches, nodes, f, prior, plan, history, pending):
 def search(out, priors, config, selection, *, times, seeds, workers, response_workers,
            cluster_age_myr, reuse_grid=None, step=.1, ceiling=200., rounds=6,
            integrator='cartesian_batch', batch_size=128, particle_rounds=0, tilt=0., recovery_trials=0):
-    """Use the union of proposed nodes so all offsets can share the same dynamics."""
+    """Use the union of rate nodes, sharing trajectories only for identical dynamics."""
     import run_joint_study, likelihood_comparison, bayesian_grid
     out=Path(out).resolve()
     out.mkdir(parents=True,exist_ok=True)
@@ -203,6 +208,17 @@ def search(out, priors, config, selection, *, times, seeds, workers, response_wo
               inputs={str(Path(p).resolve()):sha256_file(p) for p in [config,Path(selection)/'selection.json',
                       Path(selection)/'maps.npz',*priors.values()]},
               sources={str(p):sha256_file(p) for p in sources})
+    configs={}
+    for offset, prior_path in priors.items():
+        prior=json.loads(read(prior_path))
+        if prior.get('delta_scenario',{}).get('radius_mode'):
+            from mlr_delta import dynamics_for
+            configs[offset]=dynamics_for(config,prior_path)
+        else:
+            configs[offset]=Path(config)
+    identities={name:sha256_file(path) for name,path in configs.items()}
+    if any(path!=Path(config) for path in configs.values()):
+        plan['dynamics_by_scenario']=identities
     marker=out/'adaptive_plan.json'
     if marker.exists() and json.loads(read(marker))!=plan:
         raise ValueError('Adaptive plan changed. Use a new output directory.')
@@ -231,11 +247,13 @@ def search(out, priors, config, selection, *, times, seeds, workers, response_wo
                 path=work/('grid' if not level else f'grid_x{2**level}')
                 save(out/'adaptive_status.json',dict(batch=i,offset=offset,new_rates=pending,
                      rates_so_far=rates,active_grid=str(path),stage='running',interval_myr=interval))
-                run_joint_study.run(config,prior['response_configs'],selection,path,rates=pending,
+                group=(level,identities[offset])
+                initial=reuse_grid if not level and configs[offset]==Path(config) else None
+                run_joint_study.run(configs[offset],prior['response_configs'],selection,path,rates=pending,
                     times=times,seeds=seeds,interval_myr=interval,workers=workers,response_workers=response_workers,
                     cluster_age_myr=cluster_age_myr,pixel_factor=4,integrator=integrator,
-                    batch_size=batch_size,reuse_grid=shared.get(level,reuse_grid if not level else None))
-                shared.setdefault(level,path)
+                    batch_size=batch_size,reuse_grid=shared.get(group,initial))
+                shared.setdefault(group,path)
                 diagnostics=json.loads(read(path/'scores/joint_grid.json'))['diagnostics']
                 failed=sum(not d['noise'].get('major_pixel_target_passed',False) for d in diagnostics)
                 sampling.append(dict(batch=i,offset=offset,level=level,failed=failed,total=len(diagnostics),

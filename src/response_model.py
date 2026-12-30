@@ -235,6 +235,8 @@ def run(selection,simulation,config,out,study=DEFAULT_STUDY,*,backend="shared",_
         raise ValueError('Explicit parallax_zero_point_mas and zero_point_description required, including a declared zero-correction baseline')
     report=json.loads((selection/'selection.json').read_text(encoding='utf-8'))
     runmeta=json.loads((simulation/'run.json').read_text(encoding='utf-8'))
+    if spec.get('cmc_pair')!=runmeta['config'].get('cmc_pair'):
+        raise ValueError('Population and simulated radius model differ')
     if report['cluster']!=runmeta['config']['name']:
         raise ValueError('Simulation/observation cluster mismatch')
     T=load_study(study,report['legacy'])

@@ -38,14 +38,6 @@ def bootstrap(source,out):
     needle='    log=Path(log); log.parent.mkdir(parents=True,exist_ok=True)'
     assert text.count(needle)==1
     p.write_text(text.replace(needle,"    if script=='stream_model.py':script='checkpoint_io.py'\n"+needle),encoding='utf-8')
-    p=code/'empirical_population.py';text=p.read_text(encoding='utf-8')
-    start=text.index('    exponent=slope+1.;ratio=np.log(proxy[1:]/proxy[:-1])')
-    stop=text.index("    t['number_per_msun']",start)
-    text=text[:start]+"    from population_quadrature_repair import mass_quadrature\n    weights,quadrature=mass_quadrature(proxy,slope,t.number_per_msun.to_numpy())\n"+text[stop:]
-    needle="meta=dict(base.metadata,weight_mode='empirical_present_day_ms_power_law_v1'"
-    assert text.count(needle)==1
-    text=text.replace(needle,"meta=dict(base.metadata,mass_quadrature=quadrature,weight_mode='empirical_present_day_ms_power_law_v2'")
-    p.write_text(text,encoding='utf-8')
     p=code/'run_joint_study.py';text=p.read_text(encoding='utf-8')
     needle="'selection_model.py','validate_window_reuse.py'";assert text.count(needle)==1
     p.write_text(text.replace(needle,"'selection_model.py','population_quadrature_repair.py','checkpoint_io.py','validate_science.py','validate_window_reuse.py'"),encoding='utf-8')

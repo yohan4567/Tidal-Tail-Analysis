@@ -35,6 +35,13 @@ def export(repair,cluster,out,analysis_kind='legacy_posterior'):
             copy(SOURCE/module,Path(module))
             copy(SOURCE/module,Path('code')/module)
     shutil.copytree(Path(info['snapshot'])/'configs',code/'configs')
+    if analysis_kind=='model_comparison':
+        for module in ('mlr_delta.py','empirical_population.py','population_quadrature_repair.py',
+                       'stream_model.py','mass_evolution.py','dynamics.py','batch_dynamics.py','mw2014_fast.py',
+                       'run_joint_study.py','validate_window_reuse.py','project_paths.py'):
+            copy(SOURCE/module,Path('code')/module)
+        copy(repo/'configs/mlr_delta_v1.json',Path('code/configs/mlr_delta_v1.json'))
+        copy(repo/'configs/mlr_radius_v1.json',Path('code/configs/mlr_radius_v1.json'))
     rc=Path(info['snapshot'])/'.galpyrc'
     if rc.exists():shutil.copy2(rc,code/'.galpyrc')
     shutil.copytree(source/'selection',out/'inputs/selection')
@@ -137,29 +144,62 @@ def verify(base):
             if not (t.number_per_msun>0).all() or not np.isclose(np.sum(t.number_per_msun*t.current_mass_msun),1.,rtol=1e-12):
                 raise ValueError('Population support/mass normalization failed')
             count+=1
-    if count!=15:raise ValueError('Expected three offsets with five population nodes each')
+    if count!=15:raise ValueError('Expected three archived reference offsets with five population nodes each')
     print(f"Verified {len(info['files_sha256'])} files and {count} population nodes for {info['cluster']}",flush=True)
     return info
 
 
-def prepare(base,out,info):
+def relocate(base,out,info,old,cache):
+    s=read(old)
+    s.update(population=str((old.parent/('population_'+old.stem.split('_')[-1])).resolve()),
+        quality=str((base/'inputs/calibration'/info.get('quality_subdirectory','quality')).resolve()),
+        cache_dir=str(out/'response_cache'/cache))
+    s['errors'].update(path=str((base/info.get('error_parent_file','inputs/calibration/parent_spatial_calibration.csv.gz')).resolve()),
+        metadata=str((base/info.get('error_parent_metadata','inputs/calibration/parent_spatial_calibration.csv.json')).resolve()))
+    completeness=(base/info.get('completeness_file','inputs/completeness/allsky_uniq_10.fits')).resolve()
+    s['completeness']['path']=str(completeness)
+    if s['completeness'].get('metadata'):
+        s['completeness']['metadata']=str(completeness)+'.json'
+    return s
+
+
+def prepare(base,out,info,delta_mode='auto',radius_mode='auto'):
     out=out.resolve();identity=dict(package_manifest_sha256=digest(base/'portable_manifest.json'),package_root=str(base.resolve()),
         output_root=str(out),runner_sha256=digest(base/'portable_cluster.py'),cluster=info['cluster'])
     binding=out/'portable_binding.json'
+    choices={}
+    if info.get('analysis_kind')=='model_comparison':
+        import mlr_delta
+        choices=mlr_delta.select(out,info['cluster'],delta_mode,radius_mode)
+    elif delta_mode=='cluster' or radius_mode=='paired':
+        raise ValueError('Cluster-specific delta requires a model_comparison package')
+    if choices:
+        mlr_delta.load_frontend(choices)
+        identity['delta_version']=choices['offset_0']['version']
     if binding.exists():
         if read(binding)!=identity:raise ValueError('Moved or changed bound run; use a new output directory')
+        if not choices:return
+    elif out.exists() and not (choices and (out/'delta_plan.json').exists()):
+        raise ValueError('Choose a fresh output directory')
+    out.mkdir(parents=True,exist_ok=True)
+    if choices:
+        iso=base/'inputs/calibration_inputs/isochrone.dat'
+        original=base/'inputs/populations/offset_0'
+        if digest(iso)!=read(original/'population_prior.json')['isochrone_sha256']:
+            raise ValueError('Packaged reference isochrone changed')
+        reference=out/'delta_reference.json'
+        spec=relocate(base,out,info,original/'response_2.json','delta')
+        if not reference.exists():dump(reference,spec)
+        if read(reference)!=spec:raise ValueError('Changed reference calibration')
+        bundles=mlr_delta.build(out,info['cluster'],iso,reference,base/'inputs/mf_source.html',choices,flat=True)
+        for path,_ in bundles.values():
+            mlr_delta.dynamics_for(base/'inputs/coupled_dynamics.json',path)
+        dump(binding,identity)
         return
-    if out.exists():raise ValueError('Choose a fresh output directory')
-    out.mkdir(parents=True)
     for original in sorted((base/'inputs/populations').glob('offset_*/population_prior.json')):
         prior=read(original);dest=out/original.parent.name;configs=[]
         for old in sorted(original.parent.glob('response_*.json')):
-            s=read(old);node='population_'+old.stem.split('_')[-1]
-            s.update(population=str((old.parent/node).resolve()),quality=str((base/'inputs/calibration'/info.get('quality_subdirectory','quality')).resolve()),
-                cache_dir=str(out/'response_cache'/original.parent.name))
-            s['errors'].update(path=str((base/info.get('error_parent_file','inputs/calibration/parent_spatial_calibration.csv.gz')).resolve()),
-                metadata=str((base/info.get('error_parent_metadata','inputs/calibration/parent_spatial_calibration.csv.json')).resolve()))
-            s['completeness']['path']=str((base/info.get('completeness_file','inputs/completeness/allsky_uniq_10.fits')).resolve())
+            s=relocate(base,out,info,old,original.parent.name)
             path=dest/'configs'/old.name;dump(path,s);configs.append(str(path))
         prior.update(response_configs=configs,portable_source_prior_sha256=digest(original),
             portable_binding=identity,portable_relocation='Only runtime file locations rebound; original weighted populations and physical observation settings unchanged.')
@@ -182,7 +222,13 @@ def run(base,out,info,workers,response_workers=None,rate_grid='auto',step=.1,cei
     dump(out/'execution_settings.json',execution)
     try:
         offsets=('offset_0','offset_minus0p5','offset_minus1')
+        role_reports={}
         if comparison_only:
+            if (out/'delta_plan.json').exists():
+                delta_plan=read(out/'delta_plan.json')
+                offsets=tuple(delta_plan['scenarios'])
+                if 'scenario_reports' in delta_plan:
+                    role_reports['scenario_reports']=delta_plan['scenario_reports']
             from adaptive_rates import search,use_adaptive
             if use_adaptive(out,rate_grid):
                 dump(status,dict(stage='running_adaptive_grid',cluster=info['cluster'],workers=workers))
@@ -197,15 +243,20 @@ def run(base,out,info,workers,response_workers=None,rate_grid='auto',step=.1,cei
             dest=out/offset;prior_path=dest/'population_prior.json';prior=read(prior_path)
             dump(status,dict(stage='running_conditional_grid',cluster=info['cluster'],offset=offset,workers=workers,response_workers=response_workers,
                 updated_utc=datetime.now(timezone.utc).isoformat(),physical_rate_measurement_validated=False))
-            grid(base/'inputs/coupled_dynamics.json',prior['response_configs'],base/'inputs/selection',dest/'grid',rates=RATES,times=TIMES,
+            config=base/'inputs/coupled_dynamics.json'
+            if comparison_only and prior.get('delta_scenario'):
+                from mlr_delta import dynamics_for
+                config=dynamics_for(config,prior_path)
+            grid(config,prior['response_configs'],base/'inputs/selection',dest/'grid',rates=RATES,times=TIMES,
                 seeds=SEEDS,interval_myr=.25,workers=workers,response_workers=response_workers,cluster_age_myr=info['cluster_age_myr'],
-                pixel_factor=4,integrator='cartesian_batch',batch_size=128,reuse_grid=reuse)
+                pixel_factor=4,integrator='cartesian_batch',batch_size=128,reuse_grid=None if prior.get('cmc_pair') else reuse)
             if comparison_only:
                 from likelihood_comparison import compare
                 compare(dest/'grid',dest/'comparison',prior_path)
             else:infer(dest/'grid',dest/'posterior',prior_path)
             if offset=='offset_0':reuse=dest/'grid'
         dump(status,dict(stage='completed_model_comparisons_validation_pending' if comparison_only else 'completed_conditional_posteriors_validation_pending',cluster=info['cluster'],
+            **role_reports,
             updated_utc=datetime.now(timezone.utc).isoformat(),physical_rate_measurement_validated=False))
     except Exception as exc:
         dump(status,dict(stage='failed',error=str(exc),cluster=info['cluster'],updated_utc=datetime.now(timezone.utc).isoformat(),physical_rate_measurement_validated=False));raise
@@ -263,6 +314,8 @@ def main():
     p.add_argument('--bundle',type=Path,help='Prepared package directory; defaults to this script directory')
     p.add_argument('--analysis-kind',choices=('legacy_posterior','model_comparison'),default='legacy_posterior',help='Analysis mode written into a new export only')
     p.add_argument('--rate-grid',choices=['auto','fixed','adaptive'],default='auto')
+    p.add_argument('--delta-mode',choices=['auto','cluster','legacy'],default='auto')
+    p.add_argument('--radius-mode',choices=['auto','paired','fixed'],default='auto')
     p.add_argument('--rate-step',type=float,default=.1)
     p.add_argument('--rate-ceiling',type=float,default=200.)
     p.add_argument('--refinements',type=int,default=6)
@@ -278,7 +331,7 @@ def main():
     if a.action=='verify':return
     if a.action=='run' and not info.get('representative_response_passed'):
         raise ValueError('This export has not passed a representative observation response; repair its calibration before starting the production grid')
-    prepare(base,out,info)
+    prepare(base,out,info,a.delta_mode,a.radius_mode)
     if a.action=='run':run(base,out,info,a.workers,a.response_workers if a.response_workers is not None else min(a.workers,8),a.rate_grid,a.rate_step,a.rate_ceiling,a.refinements)
 
 

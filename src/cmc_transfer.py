@@ -81,15 +81,24 @@ def mass_curve_k(alpha, lo, hi, curve):
     return float(cnt.sum()/power_integral(lo, hi, alpha+1))
 
 
+def fit_pair(members, epoch, esc, lo, hi, minimum=50, window=WINDOW):
+    """Same unbinned dN/dm fit and inclusive mass limits for both MS populations."""
+    from cmc_calibration import slope
+    if not (np.isfinite([lo, hi, epoch, window]).all() and 0 < lo < hi and window > 0):
+        raise ValueError("Invalid mass interval or escape window")
+    use = ((esc[:, 0] > epoch-window) & (esc[:, 0] <= epoch) &
+           (esc[:, 1] >= lo) & (esc[:, 1] <= hi))
+    lost = esc[use, 1]
+    e, ne = slope(lost, lo, hi, minimum)
+    g, ng = slope(members, lo, hi, minimum)
+    return dict(alpha_gc=g, alpha_esc=e, delta=e-g, n_gc=ng, n_esc=ne), lost, use
+
+
 def fit_sample(ms, t, esc, lo, hi, minimum=50, window=WINDOW):
     """ms: sorted arrays. esc columns: time, mass, specific energy in CMC units."""
     from cmc_calibration import slope
     weights = exposure_weights(t, window)
-    use = ((esc[:, 0] > t[-1]-window) & (esc[:, 0] <= t[-1]) &
-           (esc[:, 1] >= lo) & (esc[:, 1] <= hi))
-    lost = esc[use, 1]
-    e, ne = slope(lost, lo, hi, minimum)
-    g, ng = slope(ms[-1], lo, hi, minimum)
+    pair, lost, use = fit_pair(ms[-1], t[-1], esc, lo, hi, minimum, window)
     # Integrate the time exposure using cumulative counts on the same mass edges.
     edges = np.geomspace(lo, hi, 257)
     x = np.log(edges)
@@ -108,10 +117,10 @@ def fit_sample(ms, t, esc, lo, hi, minimum=50, window=WINDOW):
     gamma = fit(1)
     # E>0 is a sensitivity split, not a reliable physical tag of escape mechanism.
     negative = lost[esc[use, 2] <= 0]
-    diff = slope(negative, lo, hi, minimum)[0]-e if len(negative) >= minimum else None
+    diff = slope(negative, lo, hi, minimum)[0]-pair["alpha_esc"] if len(negative) >= minimum else None
     relevant = np.diff(t)[np.asarray(t[1:]) > t[-1]-window]
-    return dict(alpha_gc=g, alpha_esc=e, delta=e-g, gamma=gamma, n_gc=ng, n_esc=ne,
-                gamma_numerical_change=abs(gamma-fit(2)), positive_E_count=ne-len(negative),
+    return dict(**pair, gamma=gamma,
+                gamma_numerical_change=abs(gamma-fit(2)), positive_E_count=pair["n_esc"]-len(negative),
                 alpha_esc_change_nonpositive_E=diff, gap_myr=float(max(relevant)),
                 time_supported=bool(max(relevant) <= WINDOW/2 and len(relevant) >= 3)), lost
 

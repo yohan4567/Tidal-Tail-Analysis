@@ -19,6 +19,7 @@ dist/
 *.tmp
 *.bak
 *.csv
+!configs/cmc_mf_table_b1.csv
 *.csv.gz
 *.fits
 *.fits.gz

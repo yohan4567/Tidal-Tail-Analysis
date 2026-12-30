@@ -13,11 +13,25 @@ from validate_science import command,check_response
 from project_paths import SOURCE
 
 
+def radius_support(config, rate, times):
+    """Flag extrapolation separately at each T. Never change the search domain."""
+    pair=config.get('cmc_pair') or {}
+    if 'max_log_mass_ratio' not in pair:
+        return {}
+    f=config['mass_evolution']['dynamical_to_population_mass']
+    x=np.log1p(f*rate*np.asarray(times,dtype=float)/config['mass_msun'])
+    outside=(x>pair['max_log_mass_ratio']+1e-12) | (np.asarray(times)>pair['window_myr'])
+    return dict(radius_eta=pair['radius_eta'],radius_model=pair['model'],
+                radius_extrapolated_times_myr=[float(t) for t in np.asarray(times)[outside]])
+
+
 def run(config,specs,selection,out,*,rates,times,seeds=(42,84),interval_myr=1.,workers=2,cluster_age_myr=None,pixel_factor=1,integrator="cartesian",batch_size=32,response_workers=None,reuse_grid=None):
     config,selection,out=map(lambda p:Path(p).resolve(),(config,selection,out))
     specs=[Path(p).resolve() for p in specs]
     c=json.loads(config.read_text(encoding='utf-8'))
     pair=c.get('cmc_pair')
+    if pair and pair.get('cluster',c['name'])!=c['name']:
+        raise ValueError('Radius model belongs to a different cluster')
     for path in specs:
         spec=json.loads(path.read_text(encoding='utf-8'))
         if pair!=spec.get('cmc_pair') or (pair and (
@@ -68,7 +82,8 @@ def run(config,specs,selection,out,*,rates,times,seeds=(42,84),interval_myr=1.,w
             if integrator=='cartesian_batch':cc.update(batch_size=batch_size,integration_rtol=1e-11,integration_atol=1e-13)
             validate(cc)
             ratio=1+cc['mass_evolution']['dynamical_to_population_mass']*rate*max(times)/cc['mass_msun']
-            feasibility.append(dict(rate=rate,seed=seed,past_to_present_mass_ratio=ratio,past_to_present_radius_ratio=ratio**cc['mass_evolution'].get('radius_eta',0.),status='model_applicability_requires_review'))
+            feasibility.append(dict(rate=rate,seed=seed,past_to_present_mass_ratio=ratio,past_to_present_radius_ratio=ratio**cc['mass_evolution'].get('radius_eta',0.),status='model_applicability_requires_review',
+                                    **radius_support(cc,rate,times)))
             label=f'rate_{rate:g}_seed_{seed}'; cfg=configs/(label+'.json'); cfg.write_text(json.dumps(cc,indent=2))
             jobs.append((label,cfg,out/label/'simulation',cc))
     (out/'applicability.json').write_text(json.dumps(feasibility,indent=2))

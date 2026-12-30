@@ -10,7 +10,7 @@ ORDER=['NGC6144','NGC5466','NGC5904','NGC6093','NGC2298','NGC3201']
 
 def run(root,workers,cmc_settings=None):
     root=Path(root).resolve();root.mkdir(parents=True,exist_ok=True)
-    names=('priority_queue.py','prepare_priority_job.py','run_priority_model.py','likelihood_comparison.py','adaptive_rates.py','adaptive_checks.py','cmc_library.py','cmc_calibration.py','bright_calibration.py')
+    names=('priority_queue.py','prepare_priority_job.py','run_priority_model.py','likelihood_comparison.py','adaptive_rates.py','adaptive_checks.py','cmc_library.py','cmc_calibration.py','bright_calibration.py','mlr_delta.py','population_quadrature_repair.py','empirical_population.py')
     plan=dict(cmc_sha256=sha256_file(cmc_settings) if cmc_settings else None,order=ORDER,workers=workers,source_sha256={n:sha256_file(SOURCE/n) for n in names},target_parameter_posterior_computed=False)
     p=root/'plan.json'
     if p.exists() and json.loads(p.read_text())!=plan:raise ValueError('Priority controller changed; choose a new version')
